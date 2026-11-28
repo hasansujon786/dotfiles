@@ -41,6 +41,8 @@ def handle_image(path):
 def format_time_t(time_t):
     # convert time-t to date
     from datetime import datetime
+import utils.transport
+import utils.session
     return datetime.fromtimestamp(time_t).strftime('%Y-%m-%d %H:%M:%S')
 
 def format_file_size(size_in_bytes):
