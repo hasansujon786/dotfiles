@@ -4,16 +4,21 @@
 # extensionless executables, so we add composer and laravel alongside the .bat files.
 #
 # PHP and XAMPP are installed on demand: each is checked first, and the php.new
-# installer / scoop is only invoked when the matching tool is missing.
+# installer / winget is only invoked when the matching tool is missing.
 
 set -euo pipefail
 
 BIN_DIR="${HOME}/.config/herd-lite/bin"
-XAMPP_DIR="${HOME}/scoop/apps/xampp/current"
+XAMPP_DIR="/c/Program Files/XAMPP"
+XAMPP_DIR_X86="/c/Program Files (x86)/XAMPP"
 PHP_BIN=""
 
 powershell_executable() {
     command -v powershell.exe || command -v powershell || command -v pwsh || true
+}
+
+winget_executable() {
+    command -v winget.exe || command -v winget || true
 }
 
 php_install_command() {
@@ -70,7 +75,7 @@ ensure_php() {
 }
 
 xampp_available() {
-    [[ -d "${XAMPP_DIR}" ]] || command -v xampp >/dev/null 2>&1
+    [[ -d "${XAMPP_DIR}" ]] || [[ -d "${XAMPP_DIR_X86}" ]] || command -v xampp >/dev/null 2>&1
 }
 
 ensure_xampp() {
@@ -79,14 +84,16 @@ ensure_xampp() {
         return 0
     fi
 
-    if ! command -v scoop >/dev/null 2>&1; then
-        echo "XAMPP not found and scoop is unavailable. Install Scoop from https://scoop.sh, then run 'scoop install xampp'." >&2
+    local winget_exe
+    winget_exe="$(winget_executable)"
+    if [[ -z "${winget_exe}" ]]; then
+        echo "XAMPP not found and winget is unavailable. Install winget from the Microsoft Store, then run 'winget install --id ApacheFriends.Xampp.8.2 -e --source winget'." >&2
         return 1
     fi
 
-    echo "XAMPP not found; installing with scoop..." >&2
-    if ! scoop install xampp; then
-        echo "scoop install xampp failed." >&2
+    echo "XAMPP not found; installing with winget..." >&2
+    if ! "${winget_exe}" install --id ApacheFriends.Xampp.8.2 -e --source winget; then
+        echo "winget install --id ApacheFriends.Xampp.8.2 failed." >&2
         return 1
     fi
 

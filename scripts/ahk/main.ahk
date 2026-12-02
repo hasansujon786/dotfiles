@@ -50,7 +50,7 @@ LWin:: return
 \:: ActiveLQuickeaderMode()
 #HotIf qleaderPressed
 \:: quickleader("\", () => alternateTab())
-e:: quickleader("e", () => ToggleApp("noctty.exe"))
+e:: quickleader("e", () => ToggleApp("wezterm-gui.exe"))
 f:: quickleader("f", () => ToggleExplorer())
 d:: quickleader("d", () => ToggleApp("zen.exe", "", "MozillaDialogClass"))
 x:: quickleader("x", () => ToggleApp("msedge.exe"))
@@ -316,7 +316,13 @@ Tab:: Send("{Down}")
 #r:: Send("{F5}")          ; Reload/refresh
 #q:: Send("!{f4}")         ; Quit app
 #s:: Send("^s")            ; Save (conflicts with voice #s)
-; #Esc:: Send("#x")          ; Cut
+#Backspace:: Send("{Del}") ; Delete
+
+^#y:: Send("#v")           ; Open Clipboard history
+$^#x:: {
+    KeyWait("Ctrl")        ; Wait until you physically release the Ctrl key
+    Send("#x")             ; Open the Quick Link menu cleanly with focus
+}
 
 ; Conflicts with existing bindings - kept commented
 ; #a:: Send("^a")          ; Select all (conflicts with leader #a)
