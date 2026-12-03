@@ -115,20 +115,20 @@ maps({
   { 'n', 'nzz', mode = nx, remap = true, desc = 'Repeat search forward' }, -- n
   { 'N', 'Nzz', mode = nx, remap = true, desc = 'Repeat search backward' }, -- n
   { "'", '`', mode = nx, remap = true, desc = 'Jump to mark' },
-  { 'p', 'pgvy', mode = 'v' },
-  { 'y', 'ygv<Esc>', mode = 'v', desc = 'Keep cursor position' },
+  { 'p', 'pgvy', mode = 'x' },
+  { 'y', 'ygv<Esc>', mode = 'x', desc = 'Keep cursor position' },
   { 'gV', '`[v`]', desc = 'Select last yanked text' },
   { 'x', '"_x', mode = nx, desc = 'Delete without yanking' },
   { 'X', '"_X', mode = nx, desc = 'Delete without yanking' },
   { '$', 'g_', mode = 'x', desc = 'Select to end of line' },
-  { '>', '>gv', mode = 'v', desc = 'Keep selection after indent' },
-  { '<', '<gv', mode = 'v', desc = 'Keep selection after outdent' },
+  { '>', '>gv', mode = 'x', desc = 'Keep selection after indent' },
+  { '<', '<gv', mode = 'x', desc = 'Keep selection after outdent' },
 
   -----------------------------------------------------------------------------
   -- Clipboard & Registers
   -----------------------------------------------------------------------------
   { '<leader>y', '"+y', mode = 'n', desc = 'Yank to system clipboard' },
-  { '<leader>y', '"+ygv<Esc>', mode = 'v', desc = 'Yank to system clipboard' },
+  { '<leader>y', '"+ygv<Esc>', mode = 'x', desc = 'Yank to system clipboard' },
   { '<leader>ip', '"+p', mode = nx, desc = 'Paste from system clipboard' },
   { '<leader>iP', '"+P', mode = nx, desc = 'Paste from system clipboard' },
 
@@ -154,7 +154,7 @@ maps({
   -- TODO: not working but working in vscode
   { '<C-_>', 'mz_gcc`z', mode = 'n', remap = true, desc = 'Toggle comment' },
   { '<C-_>', '<Esc>_gccgi', mode = 'i', remap = true, desc = 'Toggle comment' },
-  { '<C-_>', 'mz_gcgv`z', mode = 'v', remap = true, desc = 'Toggle comment' },
+  { '<C-_>', 'mz_gcgv`z', mode = 'x', remap = true, desc = 'Toggle comment' },
 
   -----------------------------------------------------------------------------
   -- Search & Replace
@@ -301,7 +301,7 @@ maps({
   -- Macros
   -----------------------------------------------------------------------------
   { 'Q', function() return require('hasan.widgets.register_editor').start_recording() end, mode = nx, expr = true, desc = 'Record macro' },
-  { '@', ':norm @', mode = 'v', desc = 'Run macro', silent = false },
+  { '@', ':norm @', mode = 'x', desc = 'Run macro', silent = false },
 
   -----------------------------------------------------------------------------
   -- Terminal

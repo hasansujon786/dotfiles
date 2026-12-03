@@ -42,7 +42,7 @@ return {
       '<C-c>w',
       '<plug>(emmet-expand-abbr)',
       desc = 'Emmet: Wrap tag',
-      mode = 'v',
+      mode = 'x',
       silent = true,
       ft = ft,
     },
