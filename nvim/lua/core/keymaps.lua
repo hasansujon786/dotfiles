@@ -105,6 +105,16 @@ function M.multi_cursor(cmd)
   end
 end
 
+for _, direction in ipairs({ 'j', 'k' }) do
+  vim.keymap.set({ 'n', 'x' }, direction, function()
+    if vim.v.count > 1 then
+      return ("m'%d%s"):format(vim.v.count, direction)
+    end
+    return 'g' .. direction
+    -- return direction
+  end, { expr = true, desc = 'Add numbered relative jump to jumplist' })
+end
+
 -- stylua: ignore
 maps({
   -----------------------------------------------------------------------------
@@ -196,8 +206,6 @@ maps({
   -----------------------------------------------------------------------------
   -- Navigation & Scrolling
   -----------------------------------------------------------------------------
-  { 'j', 'v:count == 0 ? "gj" : "j"', expr = true, remap = false, desc = 'Move cursor down' },
-  { 'k', 'v:count == 0 ? "gk" : "k"', expr = true, remap = false, desc = 'Move cursor up' },
   { '<BS>', '<C-^>', desc = 'Edit alternate file', mode = nx, code = M.edit_alternate_file, },
   { '<C-j>', '<C-i>', mode = nx, remap = false, code = '<cmd>lua require("vscode").action("workbench.action.navigateForward")<CR>' },
   { 'g<BS>', '<C-w><C-p>', mode = nx },

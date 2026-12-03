@@ -95,8 +95,9 @@ M.lsp = {
     clangd = { 'clangd' },
 
     -- Backend
-    laravel_lsp = { 'laravel_lsp' },
-    intelephense = { 'intelephense' },
+    phpantom_lsp = { 'phpantom_lsp' },
+    -- laravel_lsp = { 'laravel_lsp' },
+    -- intelephense = { 'intelephense' },
     -- phpactor = { 'phpactor' },
     gopls = { 'gopls' },
   },
