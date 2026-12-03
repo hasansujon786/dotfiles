@@ -105,6 +105,10 @@ augroup('MY_AUGROUP')(function(autocmd)
         end
       end, { desc = 'Try to load file view if available and enable view saving for real files' })
     end
+
+    autocmd('User', function()
+      require('core.verylazy')
+    end, { pattern = { 'VeryLazy' } })
   end
 
   -- local function reloadConfig(plugin)
