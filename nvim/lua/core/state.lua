@@ -110,6 +110,8 @@ M.lsp = {
     'js-debug-adapter',
     'harper-ls',
     'blade-formatter',
+    'pint',
+    -- 'pretty-php'
   },
   use_builtin_lsp_formatter = {},
   default_opts = {
@@ -163,7 +165,9 @@ M.lsp = {
     },
     {
       filetype = { 'php' },
-      formatter = { 'pretty-php' },
+      formatter = {
+        'pint', -- 'pretty-php',
+      },
     },
     -- {
     --   filetype = '_', -- "_" filetypes that don't have other formatters configured.
