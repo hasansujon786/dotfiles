@@ -57,7 +57,7 @@ return {
   {
     'sphamba/smear-cursor.nvim',
     event = 'VeryLazy',
-    enabled = not is_vscode,
+    enabled = not is_vscode and require('hasan.utils').is_wezterm(),
     -- commit = '1a3df9a', --  4a0f7ac, ac5c4a8
     opts = {
       smear_insert_mode = false,

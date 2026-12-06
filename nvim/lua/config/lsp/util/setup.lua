@@ -9,7 +9,7 @@ function M.lsp_attach(args)
     return
   end
 
-  local lsp_state = require('core.state').lsp
+  -- local lsp_state = require('core.state').lsp
   local local_conf = require('config.lsp.util.extras').import_lspconfig_by_name(client.name)
 
   require('core.keymaps').lsp_buffer_keymaps(client, bufnr)
@@ -24,7 +24,7 @@ function M.lsp_attach(args)
     vim.wo.foldexpr = 'v:lua.vim.lsp.foldexpr()'
   end
 
-  require('config.lsp.util.extras').enable_document_color(client)
+  require('config.lsp.util.extras').enable_document_color(client, bufnr)
 
   -- Disable default formatter ---------------
   -- local should_disable_formatter = lsp_state.use_builtin_lsp_formatter ~= nil

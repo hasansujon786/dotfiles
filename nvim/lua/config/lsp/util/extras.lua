@@ -100,12 +100,22 @@ end
 
 ---@param client vim.lsp.Client
 ---@param attempts? number
-function M.enable_document_color(client, attempts)
+function M.enable_document_color(client, bufnr, attempts)
   attempts = attempts or 0
 
-  if client:supports_method('textDocument/documentColor') then
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+
+  if client:supports_method('textDocument/documentColor', bufnr) then
     vim.defer_fn(function()
-      vim.lsp.document_color.enable(true, { client_id = client.id }, { style = 'background' })
+      if not vim.api.nvim_buf_is_valid(bufnr) then
+        return
+      end
+
+      -- Default style is already "background"; avoid passing opts to prevent
+      -- document_color.enable from refreshing all active providers.
+      pcall(vim.lsp.document_color.enable, true, { bufnr = bufnr })
     end, 50)
     return
   end
@@ -119,7 +129,7 @@ function M.enable_document_color(client, attempts)
 
   if delayed_clients[client.name] and attempts < 10 then
     vim.defer_fn(function()
-      M.enable_document_color(client, attempts + 1)
+      M.enable_document_color(client, bufnr, attempts + 1)
     end, 200)
   end
 end

@@ -1,5 +1,29 @@
 local M = {}
 
+function M.detect_terminal()
+  local env = vim.env
+
+  if env.KITTY_WINDOW_ID or env.KITTY_PID then
+    return 'kitty'
+  end
+
+  if env.WEZTERM_PANE or env.WEZTERM_EXECUTABLE or env.TERM_PROGRAM == 'WezTerm' then
+    return 'wezterm'
+  end
+
+  -- xterm-kitty
+  if env.TERM_PROGRAM then
+    return env.TERM_PROGRAM:lower()
+  end
+
+  return env.TERM and env.TERM:lower() or 'unknown'
+end
+
+---@return boolean
+function M.is_wezterm()
+  return M.detect_terminal():find('wezterm', 1, true) ~= nil
+end
+
 M.select = function(prompt, choices, callback)
   vim.ui.select(choices, { prompt = prompt }, callback)
 end

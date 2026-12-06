@@ -106,7 +106,8 @@ elseif platform.is_mac then
     { label = 'Zsh', args = { 'zsh' } },
     { label = 'Bash', args = { 'bash' } },
   }
-  -- elseif platform.is_linux then
+else
+  config.font_size = 13
 end
 
 return config

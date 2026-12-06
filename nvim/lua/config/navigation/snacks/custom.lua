@@ -118,7 +118,7 @@ function M.project_files()
     title = '',
     layout = {
       preset = 'vscode',
-      preview = false, -- 'main',
+      preview = 'main', -- 'main',
       hidden = {},
     },
     multi = { 'files', 'lsp_symbols', 'buffers' },
