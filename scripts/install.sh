@@ -38,9 +38,7 @@ heading() {
 }
 archive_config() {
   info "Backing up... $1"
-  if [ -d "$1" ]; then
-    mv "$1" "$1.bak.$(date +%Y.%m.%d-%H.%M.%S)"
-  elif [ -f "$1" ]; then
+  if [ -e "$1" ] || [ -L "$1" ]; then
     mv "$1" "$1.bak.$(date +%Y.%m.%d-%H.%M.%S)"
   fi
 }
@@ -54,7 +52,8 @@ create_symlink() {
     target="$(cygpath -w "$2")"
     powershell New-Item -ItemType SymbolicLink -Path "'$link'" -Target "'$target'"
   else
-    ln -s "$1" "$2"
+    mkdir -p "$(dirname "$1")"
+    ln -sfnT "$2" "$1"
   fi
 }
 set_path() {
@@ -98,16 +97,80 @@ set_var() {
     return $status
   fi
 }
-get() {
-  for pkg in "$@"; do
-    info "Installing $pkg..."
+map_pacman_pkg() {
+  local pkg="${1#extras/}" # strip scoop bucket prefix
+  case "$pkg" in
+    charm-gum)          echo "gum" ;;
+    nodejs-lts)         echo "nodejs npm" ;;
+    gh)                 echo "github-cli" ;;
+    delta)              echo "git-delta" ;;
+    tree-sitter)        echo "tree-sitter-cli" ;;
+    rust)               echo "rust" ;;
+    ntop)               echo "btop" ;;
+    mingw)              echo "__skip__" ;;
+    pwsh)               echo "__skip__" ;;
+    eget)               echo "__skip__" ;;
+    autohotkey)         echo "__skip__" ;;
+    kanata-cmd)         echo "__skip__" ;;
+    quicklook)          echo "__skip__" ;;
+    instant-eyedropper) echo "__skip__" ;;
+    sublime-text)       echo "__skip__" ;;
+    antigravity-ide)    echo "__skip__" ;;
+    googlechrome)       echo "__skip__" ;;
+    zen-browser)        echo "__skip__" ;;
+    insomnia)           echo "__skip__" ;;
+    *)                  echo "$pkg" ;;
+  esac
+}
 
-    if scoop install "$pkg"; then
-      success "$pkg installed successfully."
+pacman_install() {
+  local pacman_cmd=(pacman)
+  if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+    if command -v sudo &>/dev/null; then
+      pacman_cmd=(sudo pacman)
     else
-      error "Failed to install $pkg."
+      error "pacman install requires root privileges (sudo not found)."
       return 1
     fi
+  fi
+
+  "${pacman_cmd[@]}" -S --needed --noconfirm "$@"
+}
+
+get() {
+  for pkg in "$@"; do
+    case "$PACKAGE_MANAGER" in
+      scoop)
+        info "Installing $pkg..."
+        if scoop install "$pkg"; then
+          success "$pkg installed successfully."
+        else
+          error "Failed to install $pkg."
+          return 1
+        fi
+        ;;
+      pacman)
+        local name
+        name="$(map_pacman_pkg "$pkg")"
+        if [[ "$name" == "__skip__" ]]; then
+          info "Skipping $pkg (not available via pacman)."
+          continue
+        fi
+
+        info "Installing $name..."
+        # shellcheck disable=SC2086
+        if pacman_install $name; then
+          success "$name installed successfully."
+        else
+          error "Failed to install $name."
+          return 1
+        fi
+        ;;
+      *)
+        error "Unsupported package manager: $PACKAGE_MANAGER"
+        return 1
+        ;;
+    esac
   done
 }
 is_installed() {
@@ -145,7 +208,7 @@ has_executable() {
     return 0 # true — executable found
   fi
 
-  if is_exe_installed "$1"; then
+  if [[ "$OS" == "win" ]] && is_exe_installed "$1"; then
     return 0 # true — executable found
   fi
 
@@ -188,10 +251,14 @@ detect_os() {
     OS="win"
     PACKAGE_MANAGER="scoop"
     ;;
-  # Linux*)
-  #   OS="lin"
-  #   PACKAGE_MANAGER="apt"
-  #   ;;
+  Linux*)
+    OS="lin"
+    if command -v pacman &>/dev/null; then
+      PACKAGE_MANAGER="pacman"
+    else
+      PACKAGE_MANAGER="none"
+    fi
+    ;;
   # Darwin*)
   #   OS="mac"
   #   PACKAGE_MANAGER="brew"
@@ -213,6 +280,16 @@ detect_os() {
   echo ""
 }
 
+ensure_bootstrap_tools() {
+  if ! command -v figlet &>/dev/null; then
+    get figlet
+  fi
+
+  if ! command -v gum &>/dev/null; then
+    get charm-gum
+  fi
+}
+
 setup_scoop() {
   if [[ "$PACKAGE_MANAGER" != 'scoop' ]]; then
     return
@@ -225,33 +302,39 @@ setup_scoop() {
     exit 1
   fi
 
-  if ! command -v figlet &>/dev/null; then
-    get figlet
-  fi
-
-  if ! command -v gum &>/dev/null; then
-    get charm-gum
-  fi
-
-  if ! git config --global user.email >/dev/null 2>&1; then
-    GIT_EMAIL=$(gum input --placeholder "Enter your email" --prompt "Email: ")
-  fi
-
-  if ! git config --global user.name >/dev/null 2>&1; then
-    GIT_NAME=$(gum input --placeholder "Enter your name" --prompt "Name: ")
-  fi
+  ensure_bootstrap_tools
 
   HAS_SCOOP=true
   ensure_scoop_bucket extras
 }
 
+setup_pacman() {
+  if [[ "$PACKAGE_MANAGER" != 'pacman' ]]; then
+    return
+  fi
+
+  if ! command -v pacman &>/dev/null; then
+    error "pacman is not available. This Linux setup supports pacman-based systems only."
+    exit 1
+  fi
+
+  ensure_bootstrap_tools
+}
+
+setup_package_manager() {
+  case "$PACKAGE_MANAGER" in
+    scoop) setup_scoop ;;
+    pacman) setup_pacman ;;
+  esac
+}
+
 trap 'error "Something went wrong. Exiting."' ERR
 detect_os
-setup_scoop
+setup_package_manager
 
 # Exit if it isn't one of the supported system
-if [[ "$OS" == 'Unknown' ]]; then
-  error "System $(uname -s) is not supported"
+if [[ "$OS" == 'Unknown' || "$PACKAGE_MANAGER" == 'none' ]]; then
+  error "System $(uname -s) is not supported (supported Linux package manager: pacman)"
   exit 1
 fi
 
@@ -281,6 +364,17 @@ setup_git() {
   conf_path[lin]="$HOME/.gitconfig"
 
   heading git
+  if ! is_installed git; then
+    get git
+  fi
+
+  if ! git config --global user.email >/dev/null 2>&1; then
+    GIT_EMAIL=$(gum input --placeholder "Enter your email" --prompt "Email: ")
+  fi
+
+  if ! git config --global user.name >/dev/null 2>&1; then
+    GIT_NAME=$(gum input --placeholder "Enter your name" --prompt "Name: ")
+  fi
 
   if [ ! -z "$GIT_EMAIL" ]; then
     git config --global user.email "$GIT_EMAIL"
@@ -291,7 +385,9 @@ setup_git() {
   fi
 
   git config --global init.defaultBranch main
-  git config --global credential.helper manager
+  if [[ "$OS" == "win" ]]; then
+    git config --global credential.helper manager
+  fi
   git config --global alias.undo 'reset --soft HEAD^'
   git config --global alias.remove 'reset HEAD --'
 
@@ -371,9 +467,14 @@ setup_yazi() {
   heading yazi
   get yazi
 
-  mkdir -p "${conf_path[$OS]}"
-  archive_config "${conf_path[$OS]}/config"
-  create_symlink "${conf_path[$OS]}/config" "$HOME/dotfiles/tui/yazi"
+  if [[ "$OS" == "win" ]]; then
+    mkdir -p "${conf_path[$OS]}"
+    archive_config "${conf_path[$OS]}/config"
+    create_symlink "${conf_path[$OS]}/config" "$HOME/dotfiles/tui/yazi"
+  else
+    archive_config "${conf_path[$OS]}"
+    create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/tui/yazi"
+  fi
 }
 setup_opencode() {
   declare -A conf_path
@@ -381,7 +482,11 @@ setup_opencode() {
   conf_path[lin]="$HOME/.config/opencode"
 
   heading opencode
-  get opencode
+  if [[ "$OS" == "win" ]]; then
+    get opencode
+  elif [[ "$OS" == "lin" ]]; then
+    info "Skipping opencode package install on Arch (install manually if not using an AUR helper)."
+  fi
 
   mkdir -p "${conf_path[$OS]}/themes"
 
@@ -392,6 +497,10 @@ setup_opencode() {
   create_symlink "${conf_path[$OS]}/tui.json" "$HOME/dotfiles/tui/opencode/tui.json"
 }
 setup_ytm() {
+  if [[ "$OS" != "win" ]]; then
+    return
+  fi
+
   declare -A conf_path
   conf_path[win]="$HOME/AppData/Roaming/ytm-player"
 
@@ -454,6 +563,13 @@ install_various_cli_apps() {
     get ntop
   fi
 
+  if [[ "$OS" == "lin" ]]; then
+    get base-devel make tree-sitter-cli
+
+    # htop-like system-monitor
+    get btop
+  fi
+
   # Easily install prebuilt binaries from GitHub. Ex: eget junegunn/fzf
   get eget
 
@@ -465,7 +581,8 @@ install_various_cli_apps() {
   get scrcpy
 
   # Some extra tools
-  get tldr fastfetch
+  # ensure_installed tldr tldr
+  # ensure_installed fastfetch fastfetch
 }
 
 # ------------------------------------------------
@@ -477,12 +594,20 @@ setup_wezterm() {
   conf_path[lin]="$HOME/.config/wezterm"
 
   heading wezterm
-  get extras/wezterm
+  if [[ "$OS" == "win" ]]; then
+    get extras/wezterm
+  elif [[ "$OS" == "lin" ]]; then
+    get wezterm
+  fi
 
   archive_config "${conf_path[$OS]}"
   create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/gui/wezterm"
 }
 setup_sublime() {
+  if [[ "$OS" != "win" ]]; then
+    return
+  fi
+
   declare -A conf_path
   conf_path[win]="$HOME/AppData/Roaming/Sublime Text/Packages"
   conf_path[win_scoop]="$HOME/scoop/persist/sublime-text/Data/Packages"
@@ -497,7 +622,7 @@ setup_sublime() {
     rm -rf "${conf_path[win_scoop]}/Theme - One Dark"
 
     create_symlink "${conf_path[win_scoop]}/User" "$HOME/dotfiles/gui/sublime_text/User"
-    create_symlink "'${conf_path[win_scoop]}/Theme - One Dark'" "$HOME/dotfiles/gui/sublime_text/theme"
+    create_symlink "${conf_path[win_scoop]}/Theme - One Dark" "$HOME/dotfiles/gui/sublime_text/theme"
   # elif [[ "$OS" == "win" ]]; then
   #   mkdir -p "${conf_path[$OS]}"
   #   rm -rf "${conf_path[$OS]}/User"
@@ -510,6 +635,10 @@ setup_sublime() {
   info "Tip: Press ctrl+shift+p => And install package controll"
 }
 setup_antigravity() {
+  if [[ "$OS" != "win" ]]; then
+    return
+  fi
+
   declare -A conf_path
   # conf_path[win]="$HOME/AppData/Roaming/Antigravity IDE/User"
   conf_path[win]="$HOME/scoop/apps/antigravity-ide/current/data/user-data/User"
@@ -548,7 +677,11 @@ setup_node() {
     return 0
   fi
 
-  get nodejs-lts
+  if [[ "$PACKAGE_MANAGER" == "scoop" ]]; then
+    get nodejs-lts
+  elif [[ "$PACKAGE_MANAGER" == "pacman" ]]; then
+    get nodejs npm
+  fi
   # nodejs-lts relies on Scoop's env_add_path instead of shims, so npm is not
   # on PATH until a new shell starts. Add its directories to this shell too.
   # local node_dir="$HOME/scoop/apps/nodejs-lts/current"
@@ -586,7 +719,7 @@ main() {
   setup_lazygit
   setup_pwsh
   setup_opencode
-  setup_ytm
+  # setup_ytm
 
   # GUI Apps
   setup_wezterm
@@ -597,6 +730,8 @@ main() {
   # Language
   # setup_rust
   # setup_python
+
+  info "Done"
 }
 
 # scoop bucket add extras

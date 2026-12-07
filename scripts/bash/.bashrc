@@ -23,14 +23,12 @@ shopt -s checkwinsize
 
 [ -f "$HOME/.env.local" ] && set -a && source "$HOME/.env.local" && set +a
 
-source "$HOME/dotfiles/scripts/bash/shell_config/.env"
-source "$HOME/dotfiles/scripts/bash/shell_config/.aliases"
+# Shared between zsh and bash (aliases + env)
+source "$HOME/dotfiles/shell/init.bash"
 source "$HOME/dotfiles/scripts/bash/shell_config/glob-alias.sh"
-source "$HOME/dotfiles/scripts/bash/shell_config/fzf.sh"
 source "$HOME/dotfiles/scripts/bash/shell_config/functions.bash"
 source "$HOME/dotfiles/scripts/bash/shell_config/simple_prompt.bash"
 source "$HOME/dotfiles/scripts/bash/shell_config/vim.bash"
-source "$HOME/dotfiles/scripts/bash/shell_config/zoxide.bash"
 
 # opencode
 export PATH=/c/Users/hasan/.opencode/bin:$PATH
