@@ -100,26 +100,26 @@ set_var() {
 map_pacman_pkg() {
   local pkg="${1#extras/}" # strip scoop bucket prefix
   case "$pkg" in
-    charm-gum)          echo "gum" ;;
-    nodejs-lts)         echo "nodejs npm" ;;
-    gh)                 echo "github-cli" ;;
-    delta)              echo "git-delta" ;;
-    tree-sitter)        echo "tree-sitter-cli" ;;
-    rust)               echo "rust" ;;
-    ntop)               echo "btop" ;;
-    mingw)              echo "__skip__" ;;
-    pwsh)               echo "__skip__" ;;
-    eget)               echo "__skip__" ;;
-    autohotkey)         echo "__skip__" ;;
-    kanata-cmd)         echo "__skip__" ;;
-    quicklook)          echo "__skip__" ;;
-    instant-eyedropper) echo "__skip__" ;;
-    sublime-text)       echo "__skip__" ;;
-    antigravity-ide)    echo "__skip__" ;;
-    googlechrome)       echo "__skip__" ;;
-    zen-browser)        echo "__skip__" ;;
-    insomnia)           echo "__skip__" ;;
-    *)                  echo "$pkg" ;;
+  charm-gum) echo "gum" ;;
+  nodejs-lts) echo "nodejs npm" ;;
+  gh) echo "github-cli" ;;
+  delta) echo "git-delta" ;;
+  tree-sitter) echo "tree-sitter-cli" ;;
+  rust) echo "rust" ;;
+  ntop) echo "btop" ;;
+  mingw) echo "__skip__" ;;
+  pwsh) echo "__skip__" ;;
+  eget) echo "__skip__" ;;
+  autohotkey) echo "__skip__" ;;
+  kanata-cmd) echo "__skip__" ;;
+  quicklook) echo "__skip__" ;;
+  instant-eyedropper) echo "__skip__" ;;
+  sublime-text) echo "__skip__" ;;
+  antigravity-ide) echo "__skip__" ;;
+  googlechrome) echo "__skip__" ;;
+  zen-browser) echo "__skip__" ;;
+  insomnia) echo "__skip__" ;;
+  *) echo "$pkg" ;;
   esac
 }
 
@@ -140,36 +140,36 @@ pacman_install() {
 get() {
   for pkg in "$@"; do
     case "$PACKAGE_MANAGER" in
-      scoop)
-        info "Installing $pkg..."
-        if scoop install "$pkg"; then
-          success "$pkg installed successfully."
-        else
-          error "Failed to install $pkg."
-          return 1
-        fi
-        ;;
-      pacman)
-        local name
-        name="$(map_pacman_pkg "$pkg")"
-        if [[ "$name" == "__skip__" ]]; then
-          info "Skipping $pkg (not available via pacman)."
-          continue
-        fi
-
-        info "Installing $name..."
-        # shellcheck disable=SC2086
-        if pacman_install $name; then
-          success "$name installed successfully."
-        else
-          error "Failed to install $name."
-          return 1
-        fi
-        ;;
-      *)
-        error "Unsupported package manager: $PACKAGE_MANAGER"
+    scoop)
+      info "Installing $pkg..."
+      if scoop install "$pkg"; then
+        success "$pkg installed successfully."
+      else
+        error "Failed to install $pkg."
         return 1
-        ;;
+      fi
+      ;;
+    pacman)
+      local name
+      name="$(map_pacman_pkg "$pkg")"
+      if [[ "$name" == "__skip__" ]]; then
+        info "Skipping $pkg (not available via pacman)."
+        continue
+      fi
+
+      info "Installing $name..."
+      # shellcheck disable=SC2086
+      if pacman_install $name; then
+        success "$name installed successfully."
+      else
+        error "Failed to install $name."
+        return 1
+      fi
+      ;;
+    *)
+      error "Unsupported package manager: $PACKAGE_MANAGER"
+      return 1
+      ;;
     esac
   done
 }
@@ -243,6 +243,21 @@ ensure_scoop_bucket() {
       return $status
     fi
   fi
+}
+ensure_yay() {
+  if command -v yay &>/dev/null; then
+    info "yay is already installed."
+    return 0
+  fi
+
+  if [[ "$PACKAGE_MANAGER" != "pacman" ]]; then
+    error "yay installation is only supported on pacman-based systems."
+    return 1
+  fi
+
+  heading yay
+  info "Installing yay from pacman repo..."
+  pacman_install yay
 }
 
 detect_os() {
@@ -323,8 +338,8 @@ setup_pacman() {
 
 setup_package_manager() {
   case "$PACKAGE_MANAGER" in
-    scoop) setup_scoop ;;
-    pacman) setup_pacman ;;
+  scoop) setup_scoop ;;
+  pacman) setup_pacman ;;
   esac
 }
 
@@ -514,20 +529,42 @@ setup_ytm() {
   create_symlink "${conf_path[$OS]}/config.toml" "$HOME/dotfiles/tui/ytm-player/config.toml"
 }
 setup_autohotkey() {
-  if [[ "$OS" == "win" ]]; then
-    heading autohotkey
-    get extras/autohotkey
-
-    local symlink_path="$WINDOWS_STARTUP_DIR/main.ahk"
-    rm -rf "$symlink_path"
-    create_symlink "$symlink_path" "$HOME/dotfiles/scripts/ahk/main.ahk"
-
-    if [[ -e "$symlink_path" ]]; then
-      explorer.exe "$(cygpath -w "$symlink_path")" || true
-    else
-      info "Skipping Explorer: $symlink_path does not exist"
-    fi
+  if [[ "$OS" != "win" ]]; then
+    return
   fi
+
+  heading autohotkey
+  get extras/autohotkey
+
+  local symlink_path="$WINDOWS_STARTUP_DIR/main.ahk"
+  rm -rf "$symlink_path"
+  create_symlink "$symlink_path" "$HOME/dotfiles/scripts/ahk/main.ahk"
+
+  if [[ -e "$symlink_path" ]]; then
+    explorer.exe "$(cygpath -w "$symlink_path")" || true
+  else
+    info "Skipping Explorer: $symlink_path does not exist"
+  fi
+}
+setup_keymapper() {
+  if [[ "$OS" != "lin" ]]; then
+    return
+  fi
+
+  heading keymapper
+  ensure_yay
+
+  info "Installing keymapperd..."
+  yay -S --needed --noconfirm keymapperd
+
+  archive_config "$HOME/.config/keymapper"
+  create_symlink "$HOME/.config/keymapper" "$HOME/dotfiles/scripts/keymapper/"
+
+  archive_config "$HOME/.config/systemd/user/keymapper.service"
+  create_symlink "$HOME/.config/systemd/user/keymapper.service" "$HOME/dotfiles/scripts/keymapper/keymapper.service"
+
+  systemctl --user daemon-reload
+  systemctl --user enable --now keymapper.service
 }
 setup_kanata() {
   if [[ "$OS" == "win" ]]; then
@@ -714,6 +751,7 @@ main() {
   install_various_cli_apps
   setup_nvim
   setup_autohotkey
+  setup_keymapper
   # setup_kanata
   setup_yazi
   setup_lazygit

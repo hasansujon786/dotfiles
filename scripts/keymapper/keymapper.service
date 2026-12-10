@@ -1,0 +1,11 @@
+[Unit]
+Description=keymapper client
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/keymapper -u
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

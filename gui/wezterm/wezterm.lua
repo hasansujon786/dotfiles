@@ -27,7 +27,6 @@ config.initial_cols = 138
 config.window_padding = { left = 0, right = 0, top = 0, bottom = 0 }
 config.hide_mouse_cursor_when_typing = true
 config.enable_scroll_bar = false
-config.window_decorations = 'RESIZE' -- NONE, INTEGRATED_BUTTONS
 
 config.window_background_opacity = 0.96
 -- 1. Set window opacity to allow for transparency (values from 0.0 to 1.0)
@@ -88,22 +87,26 @@ config.tab_and_split_indices_are_zero_based = false
 -- cursor_blink_ease_out = 'Constant',
 -- cursor_blink_rate = 0,
 
+if not platform.is_linux then
+  config.window_decorations = 'RESIZE' -- NONE, INTEGRATED_BUTTONS
+end
+
 if platform.is_win then
   config.font_size = 14
   config.default_prog = { wezterm.home_dir .. '/scoop/apps/git/current/bin/bash.exe' }
   config.launch_menu = {
-    { label = 'Bash', args = { 'bash' } },
-    { label = 'Zsh', args = { 'zsh' } },
+    { label = 'Bash',            args = { 'bash' } },
+    { label = 'Zsh',             args = { 'zsh' } },
     { label = 'PowerShell Core', args = { 'pwsh' } },
-    { label = 'Command Prompt', args = { 'cmd' } },
-    { label = 'PowerShell', args = { 'powershell.exe', '-NoLogo' } },
+    { label = 'Command Prompt',  args = { 'cmd' } },
+    { label = 'PowerShell',      args = { 'powershell.exe', '-NoLogo' } },
   }
 elseif platform.is_mac then
   config.font_size = 20
   config.initial_cols = 125
 
   config.launch_menu = {
-    { label = 'Zsh', args = { 'zsh' } },
+    { label = 'Zsh',  args = { 'zsh' } },
     { label = 'Bash', args = { 'bash' } },
   }
 else
