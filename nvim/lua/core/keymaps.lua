@@ -121,6 +121,7 @@ maps({
   -- Basic Editing
   -----------------------------------------------------------------------------
   { 'q', '<esc><cmd>noh<CR>', mode = nx },
+  { '<C-i>', '<C-i>', mode = nxi, noremap = true  },
   { '<CR>', ':<up>', mode = nx, desc = 'Run last command easily', silent = false },
   { 'n', 'nzz', mode = nx, remap = true, desc = 'Repeat search forward' }, -- n
   { 'N', 'Nzz', mode = nx, remap = true, desc = 'Repeat search backward' }, -- n
@@ -533,9 +534,6 @@ if is_vscode then
       desc = 'Sidekick: Send File',
     },
   })
-end
-
-if is_vscode then
   M.lsp_buffer_keymaps({}, 0)
 end
 

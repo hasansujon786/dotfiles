@@ -42,16 +42,19 @@ o.pumheight = 10 --                              Makes popup menu smaller
 o.wildignore =
   '*.o,*~,*.pyc,*.obj,*.pyc,*.so,*.swp,*.zip,*.jpg,*.gif,*.png,*.pdf,.git,.hg,.svn,DS_STORE,bower_components,node_modules'
 -- TODO: w, {v, b, l}
-opt.formatoptions = opt.formatoptions
-  - 'a' -- Auto formatting is BAD.
-  - 't' -- Don't auto format my code. I got linters for that.
-  + 'c' -- In general, I like it when comments respect textwidth
-  + 'q' -- Allow formatting comments w/ gq
-  - 'o' -- O and o, don't continue comments
-  + 'r' -- But do continue when pressing enter.
-  + 'n' -- Indent past the formatlistpat, not underneath it.
-  + 'j' -- Auto-remove comments if possible.
-  - '2' -- I'm not in gradeschool anymore
+opt.formatoptions:remove({
+  'a', -- Auto formatting is BAD.
+  't', -- Don't auto format my code. I got linters for that.
+  'o', -- O and o, don't continue comments
+  '2', -- I'm not in gradeschool anymore
+})
+opt.formatoptions:append({
+  'c', -- In general, I like it when comments respect textwidth
+  'q', -- Allow formatting comments w/ gq
+  'r', -- But do continue when pressing enter.
+  'n', -- Indent past the formatlistpat, not underneath it.
+  'j', -- Auto-remove comments if possible.
+})
 
 -- ui
 o.ruler = true --                                Always show current position
@@ -83,9 +86,9 @@ opt.iskeyword:append('-') --                     Treat dash separated words as a
 opt.whichwrap:append('<,>,[,],h,l') --           Allow left/right & h/l key to move to the previous/next line
 
 -- Code folding settings
-opt.foldlevel = 99
-opt.foldmethod = 'indent'
-opt.foldtext = '' -- 'hasan#utils#foldtext()'
+o.foldlevel = 99
+o.foldmethod = 'indent'
+o.foldtext = '' -- 'hasan#utils#foldtext()'
 
 vim.opt.fillchars = {
   eob = ' ',
