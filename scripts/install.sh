@@ -36,6 +36,14 @@ heading() {
   echo " "
   figlet \ "$1"
 }
+compelteMessage() {
+  echo ""
+  heading "Done"
+  success "Dotfiles setup finished for ${system_name[${OS}]}."
+  info "Package manager: ${PACKAGE_MANAGER}"
+  info "Dotfiles: $DOTFILES"
+  info "Restart your terminal or session to apply all changes."
+}
 archive_config() {
   info "Backing up... $1"
   if [ -e "$1" ] || [ -L "$1" ]; then
@@ -566,29 +574,6 @@ setup_keymapper() {
   systemctl --user daemon-reload
   systemctl --user enable --now keymapper.service
 }
-setup_kanata() {
-  if [[ "$OS" == "win" ]]; then
-    declare -A conf_path
-    conf_path[win]="$HOME/AppData/Roaming/kanata-tray"
-    conf_path[lin]="$HOME/.config/kanata-tray"
-
-    heading kanata
-    get extras/kanata-cmd
-
-    archive_config "${conf_path[$OS]}"
-    create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/scripts/kanata/kanata-tray"
-
-    rm -rf "$WINDOWS_STARTUP_DIR/kanata-tray.exe"
-    eget rszyma/kanata-tray --asset kanata-tray.exe --to "$WINDOWS_STARTUP_DIR"
-
-    # local KANATA_TRAY_VER="0.6.0"
-    # wget https://github.com/rszyma/kanata-tray/releases/download/v${KANATA_TRAY_VER}/kanata-tray.exe
-    # mv kanata-tray.exe "$WINDOWS_STARTUP_DIR"
-
-    # sleep 0.5
-    # explorer "${WINDOWS_STARTUP_DIR}\\kanata-tray.exe"
-  fi
-}
 install_various_cli_apps() {
   heading "Usefull CLI Apps"
   get wget curl fd ripgrep zoxide fzf delta jq eza bat bc qrencode gh
@@ -639,6 +624,21 @@ setup_wezterm() {
 
   archive_config "${conf_path[$OS]}"
   create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/gui/wezterm"
+}
+setup_kitty() {
+  declare -A conf_path
+  conf_path[win]="$HOME/AppData/Roaming/kitty"
+  conf_path[lin]="$HOME/.config/kitty"
+
+  heading kitty
+  if [[ "$OS" == "win" ]]; then
+    info "Skipping kitty package install on Windows (not supported by this script)."
+  elif [[ "$OS" == "lin" ]]; then
+    get kitty
+  fi
+
+  archive_config "${conf_path[$OS]}"
+  create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/gui/kitty"
 }
 setup_sublime() {
   if [[ "$OS" != "win" ]]; then
@@ -752,7 +752,6 @@ main() {
   setup_nvim
   setup_autohotkey
   setup_keymapper
-  # setup_kanata
   setup_yazi
   setup_lazygit
   setup_pwsh
@@ -760,6 +759,7 @@ main() {
   # setup_ytm
 
   # GUI Apps
+  setup_kitty
   setup_wezterm
   setup_antigravity
   # setup_sublime
@@ -769,9 +769,11 @@ main() {
   # setup_rust
   # setup_python
 
-  info "Done"
+  compelteMessage
 }
 
 # scoop bucket add extras
 # scoop install extras/vcredist2022
+# pacman -S zen-browser-bin
+
 main

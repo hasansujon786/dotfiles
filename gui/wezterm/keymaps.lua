@@ -99,9 +99,14 @@ return {
 
     -- TMUX style key bindings (LEADER) ====================
     { key = 'c', mods = 'LEADER', action = act({ SpawnTab = 'CurrentPaneDomain' }) },
+    { key = 'n', mods = 'LEADER', action = act({ ActivateTabRelative = 1 }) },
+    { key = 'p', mods = 'LEADER', action = act({ ActivateTabRelative = -1 }) },
     { key = 'x', mods = 'LEADER', action = act({ CloseCurrentPane = { confirm = false } }) },
+    { key = '&', mods = 'LEADER|SHIFT', action = act({ CloseCurrentTab = { confirm = true } }) },
+    { key = 'z', mods = 'LEADER', action = 'TogglePaneZoomState' },
     { key = '-', mods = 'LEADER', action = act({ SplitVertical = { domain = 'CurrentPaneDomain' } }) },
     { key = '\\', mods = 'LEADER', action = act({ SplitHorizontal = { domain = 'CurrentPaneDomain' } }) },
+    { key = '[', mods = 'LEADER', action = 'ActivateCopyMode' },
     { key = '1', mods = 'LEADER', action = act({ ActivateTab = 0 }) },
     { key = '2', mods = 'LEADER', action = act({ ActivateTab = 1 }) },
     { key = '3', mods = 'LEADER', action = act({ ActivateTab = 2 }) },
@@ -111,16 +116,11 @@ return {
     { key = '7', mods = 'LEADER', action = act({ ActivateTab = 6 }) },
     { key = '8', mods = 'LEADER', action = act({ ActivateTab = 7 }) },
     { key = '9', mods = 'LEADER', action = act({ ActivateTab = 8 }) },
-    { key = '&', mods = 'LEADER|SHIFT', action = act({ CloseCurrentTab = { confirm = true } }) },
-    { key = 'n', mods = 'LEADER', action = act({ ActivateTabRelative = 1 }) },
-    { key = 'p', mods = 'LEADER', action = act({ ActivateTabRelative = -1 }) },
-    { key = '[', mods = 'LEADER', action = 'ActivateCopyMode' },
-    { key = 'z', mods = 'LEADER', action = 'TogglePaneZoomState' },
 
     -- Leader custom bindings ==============================
+    { key = '.', mods = 'LEADER', action = 'TogglePaneZoomState' },
     { key = 'v', mods = 'LEADER', action = act({ SplitHorizontal = {} }) },
     { key = 's', mods = 'LEADER', action = act({ SplitVertical = {} }) },
-    { key = '.', mods = 'LEADER', action = 'TogglePaneZoomState' },
     { key = 'o', mods = 'LEADER', action = 'ActivateLastTab' },
     { key = 'r', mods = 'LEADER', action = act.RotatePanes('Clockwise') },
     { key = 'R', mods = 'LEADER', action = act.RotatePanes('CounterClockwise') },
@@ -228,8 +228,8 @@ return {
 
     -- Opacity =============================================
     {
-      key = '+',
-      mods = 'SHIFT|CTRL',
+      key = 'UpArrow',
+      mods = 'CTRL|ALT',
       action = wezterm.action_callback(function(window, _)
         local current = window:effective_config().window_background_opacity
         local opacity = math.min(1.0, current + 0.02)
@@ -237,8 +237,8 @@ return {
       end),
     },
     {
-      key = '_',
-      mods = 'SHIFT|CTRL',
+      key = 'DownArrow',
+      mods = 'CTRL|ALT',
       action = wezterm.action_callback(function(window, _)
         local current = window:effective_config().window_background_opacity
         local opacity = math.max(0.0, current - 0.02)
@@ -246,8 +246,8 @@ return {
       end),
     },
     {
-      key = ')', -- ctrl+shift+0
-      mods = 'SHIFT|CTRL',
+      key = '0',
+      mods = 'CTRL|ALT',
       action = wezterm.action_callback(function(window, _)
         local opacity = 0.96
         window:set_config_overrides({ window_background_opacity = opacity })
