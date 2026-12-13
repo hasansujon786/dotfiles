@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MATCH_MODE="--class"
+NO_LAUNCH=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --name)
+      MATCH_MODE="--name"
+      shift
+      ;;
+    --no-launch)
+      NO_LAUNCH=1
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ "$#" -lt 1 ]; then
+  echo "Usage: focus-app [--name] [--no-launch] <pattern> [launch-command...]"
+  exit 1
+fi
+
+PATTERN="$1"
+shift
+
+if command -v kdotool >/dev/null 2>&1; then
+  WIN_ID="$(kdotool search "$MATCH_MODE" "$PATTERN" | head -n 1 || true)"
+  if [ -n "$WIN_ID" ]; then
+    kdotool windowactivate "$WIN_ID"
+    exit 0
+  fi
+fi
+
+if [ "$NO_LAUNCH" -eq 1 ] || [ "$#" -eq 0 ]; then
+  exit 0
+fi
+
+setsid "$@" >/dev/null 2>&1 < /dev/null &

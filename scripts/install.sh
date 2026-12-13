@@ -3,7 +3,8 @@
 # ------------------------------------------------
 # -- Config paths --------------------------------
 # ------------------------------------------------
-DOTFILES="$HOME/dotfiles"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES="$(cd "$SCRIPT_DIR/.." && pwd)"
 WINDOWS_STARTUP_DIR="$HOME/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup"
 NVIM_CONFIG_DIR="$HOME/AppData/Local/nvim"
 NVIM_PACKAGES_DIR="$HOME/AppData/Local/nvim-data/packages"
@@ -31,6 +32,11 @@ set -euo pipefail # Exit immediately if a command fails
 info() { echo -e "\033[1;34m[INFO]\033[0m $*"; }
 success() { echo -e "\033[1;32m[SUCCESS]\033[0m $*"; }
 error() { echo -e "\033[1;31m[ERROR]\033[0m $*" >&2; }
+
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  error "Do not run this script as root/sudo. Run it as your normal user; it will use sudo when needed."
+  exit 1
+fi
 # Output big title
 heading() {
   echo " "
@@ -72,7 +78,7 @@ set_path() {
   fi
 
   local NEW_PATH="$(cygpath -w "$1")"
-  local SCRIPT="$(cygpath -w "$HOME/dotfiles/scripts/set_path.ps1")"
+  local SCRIPT="$(cygpath -w "$DOTFILES/scripts/set_path.ps1")"
 
   info "Updating PATH with: $NEW_PATH"
 
@@ -93,7 +99,7 @@ set_var() {
 
   local VAR_NAME="$1"
   local VAR_VALUE="$(cygpath -w "$2")"
-  local SCRIPT="$(cygpath -w "$HOME/dotfiles/scripts/set_var.ps1")"
+  local SCRIPT="$(cygpath -w "$DOTFILES/scripts/set_var.ps1")"
 
   info "Creating user environment variable: $VAR_NAME=$VAR_VALUE"
 
@@ -372,7 +378,7 @@ setup_variables() {
     start ms-settings:developers
     mkdir -p ~/.config
 
-    set_path "$HOME/dotfiles/.bin"
+    set_path "$DOTFILES/.bin"
     set_var ANDROID_HOME "$LOCALAPPDATA\Android\Sdk"
     set_var REPOES "D:/repoes"
   fi
@@ -448,7 +454,7 @@ setup_pwsh() {
 
     local winps_dir_6_and_later="$docs_dir/PowerShell"
     archive_config "$winps_dir_6_and_later"
-    create_symlink "$winps_dir_6_and_later" "$HOME/dotfiles/PowerShell"
+    create_symlink "$winps_dir_6_and_later" "$DOTFILES/PowerShell"
 
     # Windows PowerShell 5.1 (powershell.exe) uses a different profile directory
     # than pwsh, so link the same profile there as well.
@@ -456,7 +462,7 @@ setup_pwsh() {
     local profile="Microsoft.PowerShell_profile.ps1"
     mkdir -p "$(cygpath -u "$winps_dir_5")"
     archive_config "$winps_dir_5/$profile"
-    create_symlink "$winps_dir_5/$profile" "$HOME/dotfiles/PowerShell/$profile"
+    create_symlink "$winps_dir_5/$profile" "$DOTFILES/PowerShell/$profile"
   fi
 
 }
@@ -469,7 +475,7 @@ setup_nvim() {
   get neovim
 
   archive_config "${conf_path[$OS]}"
-  create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/nvim"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/nvim"
 }
 setup_lazygit() {
   declare -A conf_path
@@ -480,7 +486,7 @@ setup_lazygit() {
   get lazygit
 
   archive_config "${conf_path[$OS]}"
-  create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/tui/lazygit"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/tui/lazygit"
 }
 setup_yazi() {
   declare -A conf_path
@@ -493,10 +499,10 @@ setup_yazi() {
   if [[ "$OS" == "win" ]]; then
     mkdir -p "${conf_path[$OS]}"
     archive_config "${conf_path[$OS]}/config"
-    create_symlink "${conf_path[$OS]}/config" "$HOME/dotfiles/tui/yazi"
+    create_symlink "${conf_path[$OS]}/config" "$DOTFILES/tui/yazi"
   else
     archive_config "${conf_path[$OS]}"
-    create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/tui/yazi"
+    create_symlink "${conf_path[$OS]}" "$DOTFILES/tui/yazi"
   fi
 }
 setup_opencode() {
@@ -516,8 +522,8 @@ setup_opencode() {
   archive_config "${conf_path[$OS]}/themes"
   archive_config "${conf_path[$OS]}/tui.json"
 
-  create_symlink "${conf_path[$OS]}/themes" "$HOME/dotfiles/tui/opencode/themes"
-  create_symlink "${conf_path[$OS]}/tui.json" "$HOME/dotfiles/tui/opencode/tui.json"
+  create_symlink "${conf_path[$OS]}/themes" "$DOTFILES/tui/opencode/themes"
+  create_symlink "${conf_path[$OS]}/tui.json" "$DOTFILES/tui/opencode/tui.json"
 }
 setup_ytm() {
   if [[ "$OS" != "win" ]]; then
@@ -533,8 +539,8 @@ setup_ytm() {
   archive_config "${conf_path[$OS]}/config.toml"
 
   mkdir -p "${conf_path[$OS]}"
-  create_symlink "${conf_path[$OS]}/keymap.toml" "$HOME/dotfiles/tui/ytm-player/keymap.toml"
-  create_symlink "${conf_path[$OS]}/config.toml" "$HOME/dotfiles/tui/ytm-player/config.toml"
+  create_symlink "${conf_path[$OS]}/keymap.toml" "$DOTFILES/tui/ytm-player/keymap.toml"
+  create_symlink "${conf_path[$OS]}/config.toml" "$DOTFILES/tui/ytm-player/config.toml"
 }
 setup_autohotkey() {
   if [[ "$OS" != "win" ]]; then
@@ -546,7 +552,7 @@ setup_autohotkey() {
 
   local symlink_path="$WINDOWS_STARTUP_DIR/main.ahk"
   rm -rf "$symlink_path"
-  create_symlink "$symlink_path" "$HOME/dotfiles/scripts/ahk/main.ahk"
+  create_symlink "$symlink_path" "$DOTFILES/scripts/ahk/main.ahk"
 
   if [[ -e "$symlink_path" ]]; then
     explorer.exe "$(cygpath -w "$symlink_path")" || true
@@ -566,10 +572,12 @@ setup_keymapper() {
   yay -S --needed --noconfirm keymapperd
 
   archive_config "$HOME/.config/keymapper"
-  create_symlink "$HOME/.config/keymapper" "$HOME/dotfiles/scripts/keymapper/"
+  create_symlink "$HOME/.config/keymapper" "$DOTFILES/scripts/keymapper/"
 
   archive_config "$HOME/.config/systemd/user/keymapper.service"
-  create_symlink "$HOME/.config/systemd/user/keymapper.service" "$HOME/dotfiles/scripts/keymapper/keymapper.service"
+  create_symlink "$HOME/.config/systemd/user/keymapper.service" "$DOTFILES/scripts/keymapper/keymapper.service"
+
+  bash "$DOTFILES/scripts/keymapper/setup.sh"
 
   systemctl --user daemon-reload
   systemctl --user enable --now keymapper.service
@@ -623,7 +631,7 @@ setup_wezterm() {
   fi
 
   archive_config "${conf_path[$OS]}"
-  create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/gui/wezterm"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/gui/wezterm"
 }
 setup_kitty() {
   declare -A conf_path
@@ -638,7 +646,7 @@ setup_kitty() {
   fi
 
   archive_config "${conf_path[$OS]}"
-  create_symlink "${conf_path[$OS]}" "$HOME/dotfiles/gui/kitty"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/gui/kitty"
 }
 setup_sublime() {
   if [[ "$OS" != "win" ]]; then
@@ -658,15 +666,15 @@ setup_sublime() {
     rm -rf "${conf_path[win_scoop]}/User"
     rm -rf "${conf_path[win_scoop]}/Theme - One Dark"
 
-    create_symlink "${conf_path[win_scoop]}/User" "$HOME/dotfiles/gui/sublime_text/User"
-    create_symlink "${conf_path[win_scoop]}/Theme - One Dark" "$HOME/dotfiles/gui/sublime_text/theme"
+    create_symlink "${conf_path[win_scoop]}/User" "$DOTFILES/gui/sublime_text/User"
+    create_symlink "${conf_path[win_scoop]}/Theme - One Dark" "$DOTFILES/gui/sublime_text/theme"
   # elif [[ "$OS" == "win" ]]; then
   #   mkdir -p "${conf_path[$OS]}"
   #   rm -rf "${conf_path[$OS]}/User"
   #   rm -rf "${conf_path[$OS]}/Theme - One Dark"
 
-  #   create_symlink "'${conf_path[$OS]}/User'" "$HOME/dotfiles/gui/sublime_text/User"
-  #   create_symlink "'${conf_path[$OS]}/Theme - One Dark'" "$HOME/dotfiles/gui/sublime_text/theme"
+  #   create_symlink "'${conf_path[$OS]}/User'" "$DOTFILES/gui/sublime_text/User"
+  #   create_symlink "'${conf_path[$OS]}/Theme - One Dark'" "$DOTFILES/gui/sublime_text/theme"
   fi
 
   info "Tip: Press ctrl+shift+p => And install package controll"
@@ -688,8 +696,8 @@ setup_antigravity() {
   archive_config "${conf_path[$OS]}/keybindings.json"
   archive_config "${conf_path[$OS]}/settings.json"
 
-  create_symlink "${conf_path[$OS]}/keybindings.json" "$HOME/dotfiles/gui/antigravity/IDE/keybindings.json"
-  create_symlink "${conf_path[$OS]}/settings.json" "$HOME/dotfiles/gui/antigravity/IDE/settings.json"
+  create_symlink "${conf_path[$OS]}/keybindings.json" "$DOTFILES/gui/antigravity/IDE/keybindings.json"
+  create_symlink "${conf_path[$OS]}/settings.json" "$DOTFILES/gui/antigravity/IDE/settings.json"
 }
 install_various_gui_apps() {
   heading "Usefull GUI Apps"

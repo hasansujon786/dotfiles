@@ -197,7 +197,7 @@ alias fgrep='fgrep --color=auto'
 
 # unix
 alias le='less -j4'
-alias chex='chmod +x'
+alias chm='chmod +x'
 alias cpr='cp -r'
 # alias rr='rm -rfI'
 # alias rm='trash'
@@ -217,3 +217,15 @@ alias w1='watch -n 1'
 alias sci='scoop install'
 alias scu='scoop-uninstall'
 
+# pacman aliases
+alias paci='sudo pacman -S'
+alias pacu='sudo pacman -Syu'
+alias pacr='sudo pacman -Rns'
+alias pacfi='pacman -Ss'
+alias paccn='sudo pacman -Sc'
+# yay aliases
+alias yayi='yay -S'
+alias yayu='yay'
+alias yayr='yay -Rns'
+alias yayfi='yay -Ss'
+alias yaycn='yay -Yc && yay -Sc'

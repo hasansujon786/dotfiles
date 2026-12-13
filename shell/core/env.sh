@@ -1,4 +1,3 @@
-
 # export REPOES='D:/repoes'
 export EDITOR='nvim'
 
@@ -28,6 +27,7 @@ export PATH=$PATH:$HOME/pvim
 export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 export PATH="$HOME/AppData/Local/Programs/Swift/Toolchains/6.4.3+Asserts/usr/bin:$PATH"
 export PATH="/c/xampp/mysql/bin:$PATH"
+# export PATH="$HOME/dotfiles/.bin:$PATH"
 export PATH="$HOME/AppData/Local/Pub/Cache/bin:$PATH"
 export PATH="$HOME/scoop/shims:$HOME/scoop/apps/nodejs-lts/current:$PATH"
 export PATH="$HOME/.config/herd-lite/bin/:$PATH"

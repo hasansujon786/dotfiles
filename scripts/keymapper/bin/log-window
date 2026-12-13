@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOG_FILE="${1:-$HOME/.local/state/kdotool-windows.log}"
+mkdir -p "$(dirname "$LOG_FILE")"
+
+if ! command -v kdotool >/dev/null 2>&1; then
+  printf '%s | ERROR: kdotool not found\n' "$(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+  exit 1
+fi
+
+WIN_ID="$(kdotool getactivewindow || true)"
+if [ -z "$WIN_ID" ]; then
+  printf '%s | NO_ACTIVE_WINDOW\n' "$(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+  exit 0
+fi
+
+WIN_CLASS="$(kdotool getwindowclassname "$WIN_ID" 2>/dev/null || echo "<unknown>")"
+WIN_NAME="$(kdotool getwindowname "$WIN_ID" 2>/dev/null || echo "<unknown>")"
+TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
+
+printf '%s | id=%s | class=%s | title=%s\n' "$TIMESTAMP" "$WIN_ID" "$WIN_CLASS" "$WIN_NAME" >> "$LOG_FILE"
+
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send -t 1500 "Logged Window" "class: $WIN_CLASS\ntitle: $WIN_NAME"
+fi
