@@ -1,0 +1,124 @@
+[general]
+passthrough_unbounded_keys = false
+
+[hotkeys]
+"Ctrl+Alt+C" = "recursive_grid --toggle --cursor-selection-mode hold"
+"Ctrl+Alt+R" = "config reload"
+# "Ctrl+Alt+Space" = "hints"
+# "Ctrl+Alt+H" = "grid"
+# "Ctrl+Alt+B" = "bisect"
+"Ctrl+Alt+Q" = "scroll"
+
+[scroll.hotkeys]
+# "t" = "action go_top"
+# "b" = "action go_bottom"
+
+"," = "action move_mouse --center"
+"." = "recursive_grid --cursor-selection-mode hold"
+
+"Space" = ["action left_click", "idle"]
+"Shift+Space" = "action left_click"
+"Cmd+Space" = ["action right_click", "idle"]
+"Cmd+Shift+Space" = "action right_click"
+
+"Shift+M" = "action middle_click"
+"Shift+D" = "action mouse_down"
+"Shift+U" = "action mouse_up"
+
+"Up" = "action move_mouse_relative --dx=0 --dy=-25"
+"Down" = "action move_mouse_relative --dx=0 --dy=25"
+"Left" = "action move_mouse_relative --dx=-25 --dy=0"
+"Right" = "action move_mouse_relative --dx=25 --dy=0"
+
+"Cmd+Up" = "action move_mouse_relative --dx=0 --dy=-150"
+"Cmd+Down" = "action move_mouse_relative --dx=0 --dy=150"
+"Cmd+Left" = "action move_mouse_relative --dx=-150 --dy=0"
+"Cmd+Right" = "action move_mouse_relative --dx=150 --dy=0"
+
+"Shift+Up" = "action move_mouse_relative --dx=0 --dy=-5"
+"Shift+Down" = "action move_mouse_relative --dx=0 --dy=5"
+"Shift+Left" = "action move_mouse_relative --dx=-5 --dy=0"
+"Shift+Right" = "action move_mouse_relative --dx=5 --dy=0"
+
+"Shift+L" = "__disabled__"
+"Shift+R" = "__disabled__"
+"Shift+I" = "__disabled__"
+"gg" = "__disabled__"
+"Shift+G" = "__disabled__"
+
+[recursive_grid]
+enabled = true
+capture_scope = "screen"
+grid_cols = 5
+grid_rows = 5
+keys = "qwertasdfgzxcvbyuiophjkl;"
+max_depth = 5
+min_size_width = 1
+min_size_height = 1
+
+layers = [
+  { depth = 0, grid_cols = 10, grid_rows = 3, keys = "qwertyuiopasdfghjkl;zxcvbnm,./" },
+  { depth = 1, grid_cols = 5, grid_rows = 7, keys = "qwertyuiopasdfghjkl;zxcvbnm,./23490" }, # 5x7 = 35 unique keys
+  { depth = 2, grid_cols = 3, grid_rows = 3, keys = "qwehjlbnm" },
+  { depth = 3, grid_cols = 3, grid_rows = 3, keys = "qwehjlbnm" }
+]
+
+[recursive_grid.ui]
+font_size = 22
+min_font_size = 4
+label_autohide_multiplier = 1.0
+
+sub_key_preview = false
+sub_key_preview_font_size = 8
+sub_key_preview_autohide_multiplier = 1.0
+
+[recursive_grid.animation]
+enabled = true
+duration_ms = 50
+
+[recursive_grid.hotkeys]
+"Space" = ["action left_click", "idle"]
+"Shift+Space" = ["action left_click", "action reset"]
+"Ctrl+Space" = ["action right_click", "idle"]
+"Ctrl+Shift+Space" = ["action right_click", "action reset"]
+
+"Shift+M" = "action middle_click"
+"Shift+D" = "action mouse_down"
+"Shift+U" = "action mouse_up"
+
+"`" = "toggle-cursor-follow-selection"
+# "," = "action reset"
+# "." = ["action move_mouse", "scroll"]
+
+"Up" = "action move_mouse_relative --dx=0 --dy=-25"
+"Down" = "action move_mouse_relative --dx=0 --dy=25"
+"Left" = "action move_mouse_relative --dx=-25 --dy=0"
+"Right" = "action move_mouse_relative --dx=25 --dy=0"
+
+"Cmd+Up" = "action move_mouse_relative --dx=0 --dy=-150"
+"Cmd+Down" = "action move_mouse_relative --dx=0 --dy=150"
+"Cmd+Left" = "action move_mouse_relative --dx=-150 --dy=0"
+"Cmd+Right" = "action move_mouse_relative --dx=150 --dy=0"
+
+"Shift+Up" = "action move_mouse_relative --dx=0 --dy=-5"
+"Shift+Down" = "action move_mouse_relative --dx=0 --dy=5"
+"Shift+Left" = "action move_mouse_relative --dx=-5 --dy=0"
+"Shift+Right" = "action move_mouse_relative --dx=5 --dy=0"
+
+"Alt+u" = "action scroll_up"
+"Alt+d" = "action scroll_down"
+"Alt+o" = "action scroll_down"
+"Alt+h" = "action scroll_left"
+"Alt+l" = "action scroll_right"
+"Ctrl+U" = "action page_up"
+"Ctrl+D" = "action page_down"
+# "Ctrl+T" = "action go_top"
+# "Ctrl+B" = "action go_bottom"
+"Ctrl+M" = "action move_mouse"
+
+"Shift+L" = "__disabled__"
+"Shift+R" = "__disabled__"
+"Shift+I" = "__disabled__"
+
+[systray]
+enabled = true

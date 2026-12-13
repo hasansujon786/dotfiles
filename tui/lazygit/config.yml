@@ -5,9 +5,6 @@ startuppopupversion: 1
 gui:
   nerdFontsVersion: 3
   border: 'rounded'
-  authorColors:
-    # 'John Smith': 'red'
-    '*': 'yellow'
   theme:
     lightTheme: false # For terminals with a light background
     activeBorderColor:
@@ -21,6 +18,9 @@ gui:
       - '#363C51'
     selectedRangeBgColor:
       - reverse
+    authorColors:
+      # 'John Smith': 'red'
+      '*': 'yellow'
 keybinding:
   universal:
     optionMenu: 'm' # show help menu
@@ -55,6 +55,6 @@ customCommands:
 os:
   editPreset: 'nvim' # https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#configuring-file-editing
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --side-by-side --paging=never
+      command: delta --side-by-side --paging=never

@@ -582,6 +582,35 @@ setup_keymapper() {
   systemctl --user daemon-reload
   systemctl --user enable --now keymapper.service
 }
+setup_neru() {
+  declare -A conf_path
+  conf_path[win]="$HOME/AppData/Roaming/neru"
+  conf_path[lin]="$HOME/.config/neru"
+
+  heading neru
+
+  # https://github.com/y3owk1n/neru
+  local neru_bin=""
+  if [[ "$OS" == "win" ]]; then
+    neru_bin="$HOME/AppData/Local/Programs/neru/neru.exe"
+  else
+    neru_bin="$HOME/.local/bin/neru"
+  fi
+
+  if has_executable neru || [[ -x "$neru_bin" ]]; then
+    info "Found neru. Skipping install."
+  elif [[ "$OS" == "win" ]]; then
+    info "Installing neru..."
+    NERU_YES=1 powershell.exe -NoProfile -Command \
+      "irm https://raw.githubusercontent.com/y3owk1n/neru/main/scripts/install.ps1 | iex"
+  else
+    info "Installing neru..."
+    curl -fsSL https://raw.githubusercontent.com/y3owk1n/neru/main/scripts/install.sh | bash -s -- -y
+  fi
+
+  archive_config "${conf_path[$OS]}"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/gui/neru"
+}
 install_various_cli_apps() {
   heading "Usefull CLI Apps"
   get wget curl fd ripgrep zoxide fzf delta jq eza bat bc qrencode gh
@@ -760,6 +789,7 @@ main() {
   setup_nvim
   setup_autohotkey
   setup_keymapper
+  setup_neru
   setup_yazi
   setup_lazygit
   setup_pwsh
