@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+read -r mode cursor_follow < <(
+  neru status --json | jq -r '[.mode // "", (.cursor_follow_selection | if . == null then "null" else tostring end)] | @tsv'
+)
+notify-send "Neru" "mode: $mode -- follow: $cursor_follow"
+
+# status_json="$(neru status --json)"
+# printf '%s\n' "$status_json" > /tmp/neru-status.json
+
+if [ "$mode" = "idle" ]; then
+  neru recursive_grid --cursor-selection-mode hold
+else
+  # notify-send "Neru" "mode: $mode -- 2"
+  # Option 1: exit/toggle recursive_grid
+  neru recursive_grid --toggle --cursor-selection-mode follow
+
+  # Option 2 (uncomment instead to reset to depth 0 when already open):
+  # neru action reset
+fi
+
+

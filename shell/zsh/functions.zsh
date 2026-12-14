@@ -75,3 +75,56 @@ open() {
       ;;
   esac
 }
+
+ghclone() {
+  local limit="${1:-200}"
+  local out key picked repo
+
+  out="$(
+    gh repo list --limit "$limit" \
+      --json nameWithOwner,isPrivate,description,updatedAt \
+      --jq '.[] | [
+        .nameWithOwner,
+        (if .isPrivate then "Private" else "Public" end),
+        (.description // "No description" | gsub("[\t\r\n]+"; " ")),
+        (.updatedAt | fromdateiso8601 | strflocaltime("%b %d, %Y at %I:%M %p"))
+      ] | @tsv' \
+      | fzf --delimiter=$'\t' \
+            --with-nth=1 \
+            --expect=ctrl-o \
+            --header='Enter: clone | Ctrl-O: open in browser' \
+            --prompt="Repo> " \
+            --height=55% \
+            --reverse \
+            --preview '
+              r={1}
+              v={2}
+              d={3}
+              u={4}
+              c_bold="\033[1;36m"
+              c_dim="\033[90m"
+              c_pub="\033[1;32m"
+              c_priv="\033[1;33m"
+              c_date="\033[0;35m"
+              c_reset="\033[0m"
+              if [ "$v" = "Private" ]; then vc="$c_priv"; else vc="$c_pub"; fi
+              printf "%bRepository:%b   %b%s%b\n" "$c_dim" "$c_reset" "$c_bold" "$r" "$c_reset"
+              printf "%bVisibility:%b   %b%s%b\n" "$c_dim" "$c_reset" "$vc" "$v" "$c_reset"
+              printf "%bLast Updated:%b %b%s%b\n\n" "$c_dim" "$c_reset" "$c_date" "$u" "$c_reset"
+              printf "%bDescription:%b\n%s\n" "$c_dim" "$c_reset" "$d"
+            ' \
+            --preview-window='right:55%:wrap'
+  )" || return 0
+
+  key="$(printf '%s\n' "$out" | sed -n '1p')"
+  picked="$(printf '%s\n' "$out" | sed -n '2p')"
+  repo="$(printf '%s\n' "$picked" | awk -F'\t' '{print $1}')"
+
+  [[ -z "$repo" ]] && return 0
+
+  if [[ "$key" == "ctrl-o" ]]; then
+    gh browse -R "$repo"
+  else
+    gh repo clone "$repo"
+  fi
+}
