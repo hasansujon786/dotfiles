@@ -16,7 +16,7 @@ on_accent_alt = "#081022"
 text = "#E8EEFF"
 
 [hotkeys]
-"Ctrl+Alt+C" = "recursive_grid --toggle --cursor-selection-mode hold"
+"Ctrl+Alt+C" = "recursive_grid --toggle --cursor-selection-mode follow"
 # "Primary+Alt+C" = "exec neru-toggle-rgrid"
 # "Ctrl+Alt+Space" = "hints"
 # "Ctrl+Alt+H" = "grid"
@@ -73,10 +73,15 @@ min_size_width = 1
 min_size_height = 1
 
 layers = [
-  { depth = 0, grid_cols = 10, grid_rows = 3, keys = "qwertyuiopasdfghjkl;zxcvbnm,./" },
-  { depth = 1, grid_cols = 5, grid_rows = 8, keys = "qwertyuiopasdfghjkl;zxcvbnm,./1234567890" }, # 5x7 = 35 unique keys
-  { depth = 2, grid_cols = 3, grid_rows = 3, keys = "rkphglvjn" },
-  { depth = 3, grid_cols = 3, grid_rows = 3, keys = "rkphglvjn" }
+  # { depth = 0, grid_cols = 10, grid_rows = 3, keys = "qwertyuiopasdfghjkl;zxcvbnm,./" },
+  # # { depth = 1, grid_cols = 5, grid_rows = 8, keys = "qwertyuiopasdfghjkl;zxcvbnm,./1234567890" }, # 5x7 = 35 unique keys
+  # # { depth = 0, grid_cols = 5, grid_rows = 5, keys = "qwertyuiopasdfghjklzxcvbn" },
+  # { depth = 1, grid_cols = 5, grid_rows = 5, keys = "qwertyuiopasdfghjklzxcvbn" },
+  { depth = 0, grid_cols = 5, grid_rows = 3, keys = "qykopahgl;cbjm/" },
+# { depth = 1, grid_cols = 10, grid_rows = 3, keys = "qwertyuiopasdfghjkl;zxcvbnm,./" },
+  { depth = 1, grid_cols = 10, grid_rows = 4, keys = "1234567890qwertyuiopasdfghjkl;zxcvbnm,./" },
+  { depth = 2, grid_cols = 3, grid_rows = 3, keys = "rkpholbjm" },
+  { depth = 3, grid_cols = 3, grid_rows = 3, keys = "rkpholbjm" },
 ]
 
 [recursive_grid.ui]
