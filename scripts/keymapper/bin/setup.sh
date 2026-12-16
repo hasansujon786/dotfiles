@@ -3,7 +3,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# neru-toggle-rgrid
-for bin in focus-app log-window; do
-  sudo ln -sfnT "$SCRIPT_DIR/$bin" "/usr/local/bin/$bin"
+for bin in "$SCRIPT_DIR"/*; do
+  name="$(basename "$bin")"
+  [ "$name" = "setup.sh" ] && continue
+  [[ "$name" == *.bak ]] && continue
+  [ -f "$bin" ] || continue
+  sudo ln -sfnT "$bin" "/usr/local/bin/$name"
 done

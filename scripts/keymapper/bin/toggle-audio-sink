@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Read tab-separated sinks: $1 = ID, $2 = node.name, $3 = media.class, $4 = "*" if active
+mapfile -t sinks < <(
+  wpctl list audio sinks | awk -F'\t' '
+    NF >= 3 && $1 ~ /^[0-9]+$/ {
+      active = ($4 == "*") ? 1 : 0
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+      print active "\t" $1 "\t" $2
+    }
+  '
+)
+
+count="${#sinks[@]}"
+if ((count == 0)); then
+  echo "No audio sinks found." >&2
+  exit 1
+fi
+
+active_idx=-1
+for i in "${!sinks[@]}"; do
+  is_active="${sinks[$i]%%$'\t'*}"
+  if [[ "$is_active" == "1" ]]; then
+    active_idx="$i"
+    break
+  fi
+done
+
+if ((active_idx == -1)); then
+  next_idx=0
+else
+  next_idx=$(((active_idx + 1) % count))
+fi
+
+IFS=$'\t' read -r _ next_id next_name <<<"${sinks[$next_idx]}"
+
+wpctl set-default "$next_id"
+echo "Switched sink to: $next_name (ID: $next_id)"

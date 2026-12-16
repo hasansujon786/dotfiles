@@ -215,6 +215,7 @@ alias k15='kill -s 15'
 alias w1='watch -n 1'
 alias sci='scoop install'
 alias scu='scoop-uninstall'
+alias nki='keymapperctl --next-key-info'
 
 # pacman aliases
 alias paci='sudo pacman -S'
