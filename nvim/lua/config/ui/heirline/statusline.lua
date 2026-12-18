@@ -1,5 +1,6 @@
 local conditions = require('heirline.conditions')
 local Icons = require('hasan.utils.ui.icons')
+local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
 
 local mutedText = 'Heirline_C'
 local layerBlock = 'HeirlineLayer'
@@ -391,6 +392,24 @@ local c = {
       return string.format('[%d/%d]', search.current, math.min(search.total, search.maxcount))
     end,
   },
+  MultiCursor = {
+    condition = function()
+      return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, {}) > 0
+    end,
+    init = function(self)
+      -- extmarks are the extra cursors; the primary cursor is not an extmark
+      self.count = #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, {}) + 1
+      self.follow = vim.bo.follow
+    end,
+    { provider = '  ' },
+    {
+      hl = 'HeirlineMultiCursor',
+      provider = function(self)
+        return string.format('%s %d%s', Icons.Other.CursorDefault, self.count, self.follow and '' or '󰆾')
+      end,
+    },
+    update = { 'CmdAtom', 'ModeChanged', 'BufEnter', 'BufWinEnter' },
+  },
   MacroRec = {
     condition = function()
       return vim.fn.reg_recording() ~= '' and vim.o.cmdheight == 0
@@ -456,6 +475,7 @@ return {
     c.layerEndleft,
     c.MacroRec,
     c.Diagnostics,
+    c.MultiCursor,
     c.Fill,
     -- {
     --   sl.Fill,

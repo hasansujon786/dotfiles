@@ -309,7 +309,7 @@ maps({
   -----------------------------------------------------------------------------
   -- Macros
   -----------------------------------------------------------------------------
-  { 'Q', function() return require('hasan.widgets.register_editor').start_recording() end, mode = nx, expr = true, desc = 'Record macro' },
+  -- { 'Q', function() return require('hasan.widgets.register_editor').start_recording() end, mode = nx, expr = true, desc = 'Record macro' },
   { '@', ':norm @', mode = 'x', desc = 'Run macro', silent = false },
 
   -----------------------------------------------------------------------------
@@ -487,7 +487,7 @@ function M.lsp_buffer_keymaps(client, bufnr)
     { 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', desc = 'Lsp: Hover under cursor', unpack(b) },
     { '<F2>', '<cmd>lua require("config.lsp.util.extras").lsp_rename()<CR>', desc = 'Lsp: Rename under cursor', unpack(b), code = false },
     { 'g.', M.quick_fix, mode = nx, desc = 'Lsp: Quick action', unpack(b) },
-    { '<C-q>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
+    -- { '<C-q>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
     { '<C-space>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
     { '<A-space>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
 

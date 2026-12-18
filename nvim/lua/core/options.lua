@@ -149,8 +149,9 @@ o.smartindent = true
 o.fileformat = 'unix'
 
 -- Searching
+o.follow = true --                               Enables multicursor follow-mode
 o.magic = true --                                For regular expressions turn magic on
-o.termguicolors = true --                                For regular expressions turn magic on
+o.termguicolors = true --                        For regular expressions turn magic on
 o.regexpengine = 1 --                            (good performance config)
 o.wrapscan = true --                             Wrap searches.
 o.ignorecase = true

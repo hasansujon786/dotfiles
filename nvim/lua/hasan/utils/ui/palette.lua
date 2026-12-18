@@ -114,6 +114,7 @@ local function set_custom_highlights()
     HeirlineRECLeft         = { fg = c.red, bg = c.bg1 },
     HeirlineREC             = { fg = c.white, bg = c.red },
     HeirlineRECRight        = { fg = c.red, bg = c.layer },
+    HeirlineMultiCursor     = { fg = c.blue, bg = c.none },
 
     WinbarTabEmpty          = { fg = c.muted, bg = c.bg_d },
     WinbarTabContent        = { fg = c.fg },

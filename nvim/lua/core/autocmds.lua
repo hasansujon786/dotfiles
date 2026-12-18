@@ -29,15 +29,17 @@ local function set_relativenumber(value)
 end
 
 augroup('MY_AUGROUP')(function(autocmd)
-  autocmd('TextYankPost', function()
-    vim.hl.on_yank({ on_visual = true, higroup = 'Search', timeout = 200 })
-  end)
+  local hl_op = function()
+    vim.hl.hl_op({ on_visual = true, higroup = 'Search', timeout = 200 })
+  end
+  autocmd('TextYankPost', hl_op)
+  autocmd('TextPutPost', hl_op)
+
   autocmd('InsertEnter', function()
     vim.schedule(function()
       vim.cmd('nohlsearch')
     end)
   end)
-
   autocmd('InsertEnter', function()
     if is_vscode then
       return require('vscode').update_config('editor.lineNumbers', 'on', 'global')

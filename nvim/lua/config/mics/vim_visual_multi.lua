@@ -2,6 +2,7 @@ local nx = { 'n', 'x' }
 
 return {
   'mg979/vim-visual-multi',
+  enabled = false,
   keys = {
     { 'gb', '<Plug>(VM-Find-Under)', desc = 'VM: Select under cursor', mode = 'n' },
     { 'gb', '<Plug>(VM-Find-Subword-Under)', desc = 'VM: Select under cursor', mode = 'x' },

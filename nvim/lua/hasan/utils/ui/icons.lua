@@ -149,6 +149,7 @@ local other = {
   Monitoring          = '',
   Globe               = '',
   Frozen              = '',
+  CursorDefault       = '󰇀',
   diagnostics = {
     Error = '',
     Warn  = '',
