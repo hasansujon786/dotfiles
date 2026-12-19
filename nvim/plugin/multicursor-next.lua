@@ -19,7 +19,7 @@
 local keys = {
   next_word = '<C-q>', -- normal mode: add cursor, go to next match of word
   next_selection = '<C-q>', -- visual mode: add cursor, go to next match of selection
-  all_selection = 'gma', -- visual mode: cursor on every match of selection
+  all_selection = 'zQ', -- visual mode: cursor on every match of selection
   put_cursor_at_block = 'gmc', -- normal and visual mode: cursor on every line of current paragraph block
   toggle_follow = 'gmm', -- normal and visual mode: toggles 'follow' mode
   skip_match = 'gmq', -- normal and visual mode: Skip a match.
@@ -134,15 +134,32 @@ vim.keymap.set('n', keys.put_cursor_at_block, 'vipQ', { desc = 'Multicursor: Put
 vim.keymap.set('x', keys.put_cursor_at_block, 'Q', { desc = 'Multicursor: Put cursor at every line' })
 
 vim.keymap.set({ 'n', 'x' }, keys.toggle_follow, 'q=', { desc = 'Multicursor: Toggle follow mode' })
-vim.keymap.set({ 'n', 'x' }, keys.skip_match, 'q=n', { desc = 'Multicursor: Skip a match' })
+vim.keymap.set({ 'n', 'x' }, keys.skip_match, function()
+  if vim.bo.follow then
+    return 'q=nq='
+  end
+  return 'n'
+end, { desc = 'Multicursor: Skip a match', expr = true })
 
--- Stop, clear, redraw. Basically `:h CTRL-C` and `:h CTRL-L-default`.
-local mc_clear = 'call nvim_buf_clear_namespace(0, nvim_create_namespace("nvim.multicursor"), 0, -1)'
-local clear_cmds = { 'silent normal! <C-c>', 'let v:hlsearch = 0', 'diffupdate', mc_clear, 'silent normal! <C-l>' }
-if vim.fn.has('nvim-0.13') == 0 then
-  table.remove(clear_cmds, 4)
-end
+-- -- Stop, clear, redraw. Basically `:h CTRL-C` and `:h CTRL-L-default`.
+-- local mc_clear = 'call nvim_buf_clear_namespace(0, nvim_create_namespace("nvim.multicursor"), 0, -1)'
+-- local clear_cmds = { 'silent normal! <C-c>', 'let v:hlsearch = 0', 'diffupdate', mc_clear, 'silent normal! <C-l>' }
+-- if vim.fn.has('nvim-0.13') == 0 then
+--   table.remove(clear_cmds, 4)
+-- end
 -- {'<C-q>', '<Cmd>' .. table.concat(clear_cmds, '<CR><Cmd>') .. '<CR>', desc = 'Stop, clear, redraw' },
+
+-- one two three four five six seven
+
+-- - "zqw": every word.
+-- - "zqgn": every match.
+-- - "zq*gvc" changes each match of the word under the cursor.
+
+-- Examples:
+-- - "vipzqw": each word in the paragraph.
+-- - "vipzqj" (or "zq+"): each line.
+-- - "vipzq*": each match.
+-- - "<C-V>3jzql": each line of the blockwise column.
 
 -- class User extends UserParent
 -- class User extends UserParent

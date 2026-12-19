@@ -70,6 +70,14 @@ local function staged_hunk_jump(forward)
   end
 end
 
+local function multicuror_jump(forward)
+  return function()
+    require('demicolon.jump').repeatably_do(function(opts)
+      feedkeys(opts.forward and ']C' or '[C', 'n')
+    end, { forward = forward })
+  end
+end
+
 return {
   'mawkler/demicolon.nvim',
   keys = {
@@ -83,6 +91,9 @@ return {
     { ']q', '<cmd>cnext<CR>', mode = nxo },
     { '[Q', '<cmd>cfirst<CR>', mode = nxo },
     { ']Q', '<cmd>clast<CR>', mode = nxo },
+
+    { ']C', multicuror_jump(true), desc = 'Multicursor: Next cursor location', mode = nxo },
+    { '[C', multicuror_jump(false), desc = 'Multicursor: Prev cursor location', mode = nxo },
 
     -- Git
     { ']c', hunk_jump(true), expr = true, desc = 'Git: Jump to hunk', mode = nxo },

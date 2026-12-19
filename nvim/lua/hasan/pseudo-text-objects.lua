@@ -3,10 +3,10 @@ local map = vim.keymap.set
 -- line pseudo-text objects
 -- ------------------------
 -- il al
-map('x', 'il', 'g_o^', { desc = 'inner line' })
-map('o', 'il', '<cmd>normal vil<CR>', { desc = 'inner line' })
-map('x', 'al', '$o0', { desc = 'line' })
-map('o', 'al', '<cmd>normal val<CR>', { desc = 'line' })
+-- map('x', 'il', 'g_o^', { desc = 'inner line' })
+-- map('o', 'il', '<cmd>normal vil<CR>', { desc = 'inner line' })
+-- map('x', 'al', '$o0', { desc = 'line' })
+-- map('o', 'al', '<cmd>normal val<CR>', { desc = 'line' })
 
 -- number pseudo-text object (integer and float)
 -- ---------------------------------------------
