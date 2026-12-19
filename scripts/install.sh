@@ -623,7 +623,7 @@ install_various_cli_apps() {
   fi
 
   if [[ "$OS" == "lin" ]]; then
-    get base-devel make tree-sitter-cli
+    get base-devel make tree-sitter-cli wl-clipboard
 
     # htop-like system-monitor
     get btop

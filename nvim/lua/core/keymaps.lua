@@ -309,7 +309,7 @@ maps({
   -----------------------------------------------------------------------------
   -- Macros
   -----------------------------------------------------------------------------
-  -- { 'Q', function() return require('hasan.widgets.register_editor').start_recording() end, mode = nx, expr = true, desc = 'Record macro' },
+  { '<leader>R', function() return require('hasan.widgets.register_editor').start_recording() end, mode = nx, expr = true, desc = 'Record macro' },
   { '@', ':norm @', mode = 'x', desc = 'Run macro', silent = false },
 
   -----------------------------------------------------------------------------
