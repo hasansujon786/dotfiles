@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Usage: macos-split.sh left | right | top | bottom | left3 | right3 | top3 | bottom3
+
+MODE="$1"
+
+kdotool kwinscript --inline "
+var desktop = workspace.currentDesktop;
+var screen = workspace.activeScreen;
+var active = workspace.activeWindow;
+
+// Filter normal, unminimized windows on the current desktop and screen
+var wins = workspace.stackingOrder.filter(function(w) {
+    return w.normalWindow &&
+           !w.minimized &&
+           w.output === screen &&
+           (w.onAllDesktops || w.desktops.indexOf(desktop) !== -1);
+});
+
+function split2(side) {
+    var w2 = wins[wins.length - 2];
+    if (side === 'left') {
+        workspace.activeWindow = w2; workspace.slotWindowQuickTileRight();
+        workspace.activeWindow = active; workspace.slotWindowQuickTileLeft();
+    } else if (side === 'right') {
+        workspace.activeWindow = w2; workspace.slotWindowQuickTileLeft();
+        workspace.activeWindow = active; workspace.slotWindowQuickTileRight();
+    } else if (side === 'top') {
+        workspace.activeWindow = w2; workspace.slotWindowQuickTileBottom();
+        workspace.activeWindow = active; workspace.slotWindowQuickTileTop();
+    } else if (side === 'bottom') {
+        workspace.activeWindow = w2; workspace.slotWindowQuickTileTop();
+        workspace.activeWindow = active; workspace.slotWindowQuickTileBottom();
+    }
+}
+
+if (active && wins.length >= 2) {
+    var w2 = wins[wins.length - 2];
+    var w3 = wins.length >= 3 ? wins[wins.length - 3] : null;
+
+    // --- 2-Window Splits ---
+    if ('$MODE' === 'left' || '$MODE' === 'right' || '$MODE' === 'top' || '$MODE' === 'bottom') {
+        split2('$MODE');
+
+    // --- 3-Window Splits (with 2-window fallback) ---
+    } else if ('$MODE' === 'left3') {
+        if (w3) {
+            workspace.activeWindow = w2; workspace.slotWindowQuickTileTopRight();
+            workspace.activeWindow = w3; workspace.slotWindowQuickTileBottomRight();
+            workspace.activeWindow = active; workspace.slotWindowQuickTileLeft();
+        } else {
+            split2('left');
+        }
+    } else if ('$MODE' === 'right3') {
+        if (w3) {
+            workspace.activeWindow = w2; workspace.slotWindowQuickTileTopLeft();
+            workspace.activeWindow = w3; workspace.slotWindowQuickTileBottomLeft();
+            workspace.activeWindow = active; workspace.slotWindowQuickTileRight();
+        } else {
+            split2('right');
+        }
+    } else if ('$MODE' === 'top3') {
+        if (w3) {
+            workspace.activeWindow = w2; workspace.slotWindowQuickTileBottomLeft();
+            workspace.activeWindow = w3; workspace.slotWindowQuickTileBottomRight();
+            workspace.activeWindow = active; workspace.slotWindowQuickTileTop();
+        } else {
+            split2('top');
+        }
+    } else if ('$MODE' === 'bottom3') {
+        if (w3) {
+            workspace.activeWindow = w2; workspace.slotWindowQuickTileTopLeft();
+            workspace.activeWindow = w3; workspace.slotWindowQuickTileTopRight();
+            workspace.activeWindow = active; workspace.slotWindowQuickTileBottom();
+        } else {
+            split2('bottom');
+        }
+    }
+}
+"
