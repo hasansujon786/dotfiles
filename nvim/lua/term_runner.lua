@@ -48,9 +48,63 @@ local config = {
   },
 }
 
---- Get the pane ID where Neovim is currently running
+local function detect_terminal()
+  local env = vim.env
+
+  if env.KITTY_WINDOW_ID or env.KITTY_PID then
+    return 'kitty'
+  end
+
+  if env.WEZTERM_PANE or env.WEZTERM_EXECUTABLE or env.TERM_PROGRAM == 'WezTerm' then
+    return 'wezterm'
+  end
+
+  -- xterm-kitty
+  if env.TERM_PROGRAM then
+    return env.TERM_PROGRAM:lower()
+  end
+
+  return env.TERM and env.TERM:lower() or 'unknown'
+end
+
+---@type 'wezterm'|'kitty'|'unknown'
+local terminal = detect_terminal()
+local term_label = terminal == 'kitty' and 'Kitty' or (terminal == 'wezterm' and 'WezTerm' or 'Terminal')
+
+local function notify(msg, level)
+  vim.notify(term_label .. ': ' .. msg, level or vim.log.levels.INFO)
+end
+
+local function notify_err(msg)
+  vim.notify(term_label .. ': ' .. msg, vim.log.levels.ERROR)
+end
+
+local function kitty_cmd(args)
+  local cmd = { 'kitty', '@' }
+  local listen = vim.env.KITTY_LISTEN_ON
+  if (not listen or listen == '') and terminal == 'kitty' then
+    -- Fallback for sessions started before listen_on was exported.
+    listen = 'unix:/tmp/kitty'
+  end
+  if listen and listen ~= '' then
+    table.insert(cmd, '--to')
+    table.insert(cmd, listen)
+  end
+  vim.list_extend(cmd, args)
+  return cmd
+end
+
+--- Get the pane/window ID where Neovim is currently running
 ---@return string?
 local function get_current_pane_id()
+  if terminal == 'kitty' then
+    local id = vim.env.KITTY_WINDOW_ID
+    if id and id ~= '' then
+      return id
+    end
+    return nil
+  end
+
   if vim.env.WEZTERM_PANE and vim.env.WEZTERM_PANE ~= '' then
     return vim.env.WEZTERM_PANE
   end
@@ -65,13 +119,39 @@ local function get_current_pane_id()
   return nil
 end
 
---- Fetch metadata for a specific pane ID from WezTerm
+--- Fetch metadata for a specific pane/window ID
 ---@param id number?
 ---@return table?
 local function get_pane_info(id)
   if not id then
     return nil
   end
+
+  if terminal == 'kitty' then
+    local res = vim.system(kitty_cmd({ 'ls' }), { text = true }):wait()
+    if res.code ~= 0 or not res.stdout then
+      return nil
+    end
+
+    local ok, os_windows = pcall(vim.json.decode, res.stdout)
+    if not ok or type(os_windows) ~= 'table' then
+      return nil
+    end
+
+    for _, os_win in ipairs(os_windows) do
+      for _, tab in ipairs(os_win.tabs or {}) do
+        for _, win in ipairs(tab.windows or {}) do
+          if win.id == id then
+            win._tab = tab
+            win._os_window = os_win
+            return win
+          end
+        end
+      end
+    end
+    return nil
+  end
+
   local res = vim.system({ 'wezterm', 'cli', 'list', '--format', 'json' }, { text = true }):wait()
   if res.code ~= 0 or not res.stdout then
     return nil
@@ -90,7 +170,7 @@ local function get_pane_info(id)
   return nil
 end
 
---- Check if the cached pane still exists in WezTerm
+--- Check if the cached pane/window still exists
 ---@param id number?
 ---@return boolean
 local function pane_exists(id)
@@ -120,21 +200,96 @@ local function maybe_save_buffer()
   end
 end
 
+local function activate_pane(id)
+  if not id then
+    return
+  end
+  if terminal == 'kitty' then
+    vim.system(kitty_cmd({ 'focus-window', '--match', 'id:' .. tostring(id) })):wait()
+  else
+    vim.system({ 'wezterm', 'cli', 'activate-pane', '--pane-id', tostring(id) }):wait()
+  end
+end
+
+local function send_text_to_pane(id, text)
+  if terminal == 'kitty' then
+    return vim.system(kitty_cmd({ 'send-text', '--match', 'id:' .. tostring(id), text })):wait()
+  end
+
+  return vim
+    .system({
+      'wezterm',
+      'cli',
+      'send-text',
+      '--pane-id',
+      tostring(id),
+      '--no-paste',
+      text,
+    })
+    :wait()
+end
+
+local function is_supported_terminal()
+  return terminal == 'wezterm' or terminal == 'kitty'
+end
+
+local function ensure_terminal()
+  if is_supported_terminal() then
+    return true
+  end
+  notify_err('Unsupported terminal (need WezTerm or Kitty)')
+  return false
+end
+
 --- Get the existing runner pane or create a new split
 ---@param opts? WezRunnerSendOpts
 ---@return number?, boolean created True if a brand-new pane was just spawned
 function M.get_or_create_pane(opts)
+  if not ensure_terminal() then
+    return nil, false
+  end
+
   local should_focus = opts and opts.focus or false
   local cwd = opts and opts.cwd and vim.fn.expand(opts.cwd) or nil
 
   if pane_exists(pane_id) then
     if should_focus then
-      vim.system({ 'wezterm', 'cli', 'activate-pane', '--pane-id', tostring(pane_id) }):wait()
+      activate_pane(pane_id)
     end
     return pane_id, false
   end
 
   local nvim_pane = not should_focus and get_current_pane_id() or nil
+
+  if terminal == 'kitty' then
+    local location = (config.direction == 'top' or config.direction == 'bottom') and 'hsplit' or 'vsplit'
+    local cmd = kitty_cmd({ 'launch', '--type=window', '--location=' .. location })
+    if not should_focus then
+      table.insert(cmd, '--keep-focus')
+    end
+    if cwd and cwd ~= '' then
+      table.insert(cmd, '--cwd')
+      table.insert(cmd, cwd)
+    end
+
+    local res = vim.system(cmd, { text = true }):wait()
+    if res.code == 0 and res.stdout then
+      pane_id = tonumber(vim.trim(res.stdout))
+      if not should_focus and nvim_pane then
+        activate_pane(nvim_pane)
+      end
+      return pane_id, true
+    end
+
+    local err = vim.trim(res.stderr or '')
+    if err:match('/dev/tty') or err:match('no such device') then
+      err = err
+        .. ' (enable Kitty remote control: allow_remote_control=yes and listen_on=unix:/tmp/kitty-$USER; then restart Kitty)'
+    end
+    notify_err('Failed to split pane: ' .. err)
+    return nil, false
+  end
+
   local split_cmd = {
     'wezterm',
     'cli',
@@ -154,17 +309,17 @@ function M.get_or_create_pane(opts)
     pane_id = tonumber(vim.trim(res.stdout))
 
     if not should_focus and nvim_pane then
-      vim.system({ 'wezterm', 'cli', 'activate-pane', '--pane-id', nvim_pane }):wait()
+      activate_pane(nvim_pane)
     end
 
     return pane_id, true
   end
 
-  vim.notify('Failed to split WezTerm pane: ' .. (res.stderr or ''), vim.log.levels.ERROR)
+  notify_err('Failed to split pane: ' .. (res.stderr or ''))
   return nil, false
 end
 
---- Send a command string to the dedicated WezTerm pane
+--- Send a command string to the dedicated runner pane
 ---@param cmd string
 ---@param opts? WezRunnerSendOpts
 function M.send(cmd, opts)
@@ -184,10 +339,12 @@ function M.send(cmd, opts)
     record_history(clean_cmd, opts and opts.cwd or nil)
   end
 
-  -- Unzoom Neovim's pane if the runner was hidden via M.toggle()
-  local nvim_pane = get_current_pane_id()
-  if nvim_pane then
-    vim.system({ 'wezterm', 'cli', 'zoom-pane', '--pane-id', nvim_pane, '--unzoom' }):wait()
+  -- If the runner pane was hidden via M.toggle() (WezTerm zoom), unzoom first.
+  if terminal == 'wezterm' then
+    local nvim_pane = get_current_pane_id()
+    if nvim_pane then
+      vim.system({ 'wezterm', 'cli', 'zoom-pane', '--pane-id', nvim_pane, '--unzoom' }):wait()
+    end
   end
 
   local newline = vim.fn.has('win32') == 1 and '\r' or '\n'
@@ -199,15 +356,7 @@ function M.send(cmd, opts)
     exec_cmd = string.format('cd %s && %s', vim.fn.shellescape(expanded_cwd), exec_cmd)
   end
 
-  vim.system({
-    'wezterm',
-    'cli',
-    'send-text',
-    '--pane-id',
-    tostring(id),
-    '--no-paste',
-    exec_cmd .. newline,
-  })
+  send_text_to_pane(id, exec_cmd .. newline)
 end
 
 --- Re-run the most recently sent command
@@ -215,7 +364,7 @@ end
 function M.rerun(opts)
   local last = history[1]
   if not last then
-    vim.notify('WezTerm: No previous command in history', vim.log.levels.WARN)
+    notify('No previous command in history', vim.log.levels.WARN)
     return
   end
 
@@ -229,12 +378,12 @@ end
 ---@param opts? WezRunnerSendOpts
 function M.history(opts)
   if #history == 0 then
-    vim.notify('WezTerm: Command history is empty', vim.log.levels.WARN)
+    notify('Command history is empty', vim.log.levels.WARN)
     return
   end
 
   vim.ui.select(history, {
-    prompt = 'WezTerm History:',
+    prompt = term_label .. ' History:',
     format_item = function(item)
       local preview = item.cmd:gsub('\n', ' ↵ ')
       if item.cwd then
@@ -258,24 +407,14 @@ function M.stop()
     return
   end
 
-  vim
-    .system({
-      'wezterm',
-      'cli',
-      'send-text',
-      '--pane-id',
-      tostring(pane_id),
-      '--no-paste',
-      '\x03',
-    })
-    :wait()
+  send_text_to_pane(pane_id, '\x03')
 end
 
 --- Send Ctrl+C and re-run the last command after a configurable defer delay
 ---@param opts? WezRunnerSendOpts
 function M.restart(opts)
   if not history[1] then
-    vim.notify('WezTerm: No previous command to restart', vim.log.levels.WARN)
+    notify('No previous command to restart', vim.log.levels.WARN)
     return
   end
 
@@ -293,28 +432,32 @@ function M.clear()
     return
   end
 
-  vim.system({
-    'wezterm',
-    'cli',
-    'send-text',
-    '--pane-id',
-    tostring(pane_id),
-    '--no-paste',
-    '\x0c',
-  })
+  send_text_to_pane(pane_id, '\x0c')
 end
 
 --- Focus the runner pane (creates it if it does not exist yet)
 function M.focus_runner()
-  local nvim_pane = get_current_pane_id()
-  if nvim_pane then
-    vim.system({ 'wezterm', 'cli', 'zoom-pane', '--pane-id', nvim_pane, '--unzoom' }):wait()
+  if terminal == 'wezterm' then
+    local nvim_pane = get_current_pane_id()
+    if nvim_pane then
+      vim.system({ 'wezterm', 'cli', 'zoom-pane', '--pane-id', nvim_pane, '--unzoom' }):wait()
+    end
   end
   M.get_or_create_pane({ focus = true })
 end
 
 --- Hide or reveal the runner pane without killing its running process
 function M.toggle()
+  if terminal == 'kitty' then
+    if not pane_exists(pane_id) then
+      M.get_or_create_pane({ focus = false })
+      return
+    end
+    vim.system(kitty_cmd({ 'close-window', '--match', 'id:' .. tostring(pane_id) })):wait()
+    pane_id = nil
+    return
+  end
+
   if not pane_exists(pane_id) then
     M.get_or_create_pane({ focus = false })
     return
@@ -336,7 +479,11 @@ end
 --- Destroy the runner pane and clear the cached ID
 function M.close()
   if pane_exists(pane_id) then
-    vim.system({ 'wezterm', 'cli', 'kill-pane', '--pane-id', tostring(pane_id) }):wait()
+    if terminal == 'kitty' then
+      vim.system({ 'kitty', '@', 'close-window', '--match', 'id:' .. tostring(pane_id) }):wait()
+    else
+      vim.system({ 'wezterm', 'cli', 'kill-pane', '--pane-id', tostring(pane_id) }):wait()
+    end
   end
   pane_id = nil
 end
@@ -459,19 +606,19 @@ local function wez_command(opts)
   elseif subcmd == 'close' then
     M.close()
   else
-    vim.notify('Unknown :Wez subcommand: ' .. subcmd, vim.log.levels.ERROR)
+    notify_err('Unknown :RunCmd subcommand: ' .. subcmd)
   end
 end
 
---- Register the unified :Wez user command
+--- Register the unified :RunCmd user command
 local function register_command()
-  vim.api.nvim_create_user_command('Wez', function(opts)
+  vim.api.nvim_create_user_command('RunCmd', function(opts)
     wez_command(opts)
   end, {
     nargs = '*',
     range = true,
     bang = true,
-    desc = 'Control WezTerm runner pane',
+    desc = 'Control terminal runner pane (WezTerm/Kitty)',
     complete = function(arg_lead, cmd_line)
       return command_completion(arg_lead, cmd_line)
     end,
@@ -490,37 +637,37 @@ local function register_keymaps()
   end
 
   if km.send then
-    vim.keymap.set({ 'n', 'x' }, km.send, ':Wez send<CR>', { silent = true, desc = 'WezTerm: Send line or selection' })
+    vim.keymap.set({ 'n', 'x' }, km.send, ':RunCmd send<CR>', { silent = true, desc = 'Terminal runner: Send line or selection' })
   end
   if km.send_focus then
-    vim.keymap.set({ 'n', 'x' }, km.send_focus, ':Wez! send<CR>', { silent = true, desc = 'WezTerm: Send and focus' })
+    vim.keymap.set({ 'n', 'x' }, km.send_focus, ':RunCmd! send<CR>', { silent = true, desc = 'Terminal runner: Send and focus' })
   end
   if km.cmd then
-    vim.keymap.set('n', km.cmd, '<cmd>Wez cmd<CR>', { desc = 'WezTerm: Send custom command' })
+    vim.keymap.set('n', km.cmd, '<cmd>RunCmd cmd<CR>', { desc = 'Terminal runner: Send custom command' })
   end
   if km.rerun then
-    vim.keymap.set('n', km.rerun, '<cmd>Wez rerun<CR>', { desc = 'WezTerm: Rerun last command' })
+    vim.keymap.set('n', km.rerun, '<cmd>RunCmd rerun<CR>', { desc = 'Terminal runner: Rerun last command' })
   end
   if km.history then
-    vim.keymap.set('n', km.history, '<cmd>Wez history<CR>', { desc = 'WezTerm: Command history' })
+    vim.keymap.set('n', km.history, '<cmd>RunCmd history<CR>', { desc = 'Terminal runner: Command history' })
   end
   if km.stop then
-    vim.keymap.set('n', km.stop, '<cmd>Wez stop<CR>', { desc = 'WezTerm: Stop process (Ctrl+C)' })
+    vim.keymap.set('n', km.stop, '<cmd>RunCmd stop<CR>', { desc = 'Terminal runner: Stop process (Ctrl+C)' })
   end
   if km.restart then
-    vim.keymap.set('n', km.restart, '<cmd>Wez restart<CR>', { desc = 'WezTerm: Restart last command' })
+    vim.keymap.set('n', km.restart, '<cmd>RunCmd restart<CR>', { desc = 'Terminal runner: Restart last command' })
   end
   if km.focus then
-    vim.keymap.set('n', km.focus, '<cmd>Wez focus<CR>', { desc = 'WezTerm: Focus runner pane' })
+    vim.keymap.set('n', km.focus, '<cmd>RunCmd focus<CR>', { desc = 'Terminal runner: Focus runner pane' })
   end
   if km.toggle then
-    vim.keymap.set('n', km.toggle, '<cmd>Wez toggle<CR>', { desc = 'WezTerm: Toggle runner pane visibility' })
+    vim.keymap.set('n', km.toggle, '<cmd>RunCmd toggle<CR>', { desc = 'Terminal runner: Toggle runner pane visibility' })
   end
   if km.clear then
-    vim.keymap.set('n', km.clear, '<cmd>Wez clear<CR>', { desc = 'WezTerm: Clear runner pane' })
+    vim.keymap.set('n', km.clear, '<cmd>RunCmd clear<CR>', { desc = 'Terminal runner: Clear runner pane' })
   end
   if km.close then
-    vim.keymap.set('n', km.close, '<cmd>Wez close<CR>', { desc = 'WezTerm: Close/kill runner pane' })
+    vim.keymap.set('n', km.close, '<cmd>RunCmd close<CR>', { desc = 'Terminal runner: Close/kill runner pane' })
   end
 end
 
