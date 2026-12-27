@@ -28,6 +28,25 @@ function M.disable_keys()
   end
 end
 
+function M.yank_curline_diagnostic()
+  local lnum = vim.api.nvim_win_get_cursor(0)[1] - 1
+  local diagnostics = vim.diagnostic.get(0, { lnum = lnum })
+
+  if #diagnostics == 0 then
+    vim.notify('No diagnostics on current line', vim.log.levels.INFO)
+    return
+  end
+
+  local messages = vim.tbl_map(function(d)
+    return d.message
+  end, diagnostics)
+
+  local text = table.concat(messages, '\n')
+  vim.fn.setreg('+', text)
+  vim.fn.setreg('"', text)
+  vim.notify('Copied line diagnostic(s)', vim.log.levels.INFO)
+end
+
 function M.edit_alternate_file()
   require('vscode').action('runCommands', {
     args = { commands = { 'workbench.action.quickOpenPreviousRecentlyUsedEditorInGroup', 'list.select' } },
@@ -188,7 +207,12 @@ maps({
   -----------------------------------------------------------------------------
   { 'zuu', '0vai:foldclose!<CR>zazt', mode = nx, remap = true, desc = 'Fold context' },
   { 'zu', ':foldclose!<CR>zazt', mode = nx, remap = true, desc = 'Fold context' },
-  { '<Tab>', 'za', mode = nx, desc = 'Toggle fold', code = '<cmd>lua require("vscode").action("editor.toggleFold")<CR>' },
+  { '<Tab>', function ()
+    if require('hasan.utils').is_multicursor_active() then
+      return 'q=:redrawstatus<CR>'
+    end
+    return 'za'
+  end, mode = nx, expr = true, desc = 'Toggle fold or follow mode', code = '<cmd>lua require("vscode").action("editor.toggleFold")<CR>' },
   { '<S-Tab>', 'zA', mode = nx, desc = 'Toggle recursive fold', code = '<cmd>lua require("vscode").action("editor.toggleFoldRecursively")<CR>' },
   { 'z.', '<cmd>%foldclose<CR>zb', mode = nx, desc = 'Fold all', code = M.foldWithLevel('editor.foldLevel1') },
   { 'z;', '<cmd>lua require("hasan.utils.fold").close_level(2)<CR>zb', mode = nx, desc = 'Fold level 1', code = M.foldWithLevel('editor.foldLevel2') },
@@ -383,8 +407,8 @@ maps({
   { '<C-s>', '<Cmd>w<CR>', mode = { 'n', 'i', 'x' }, desc = 'Save file' },
   { '<leader>s', '<Cmd>w<CR>', mode = nx, desc = 'Save file' },
   { 'ZZ', '<Cmd>Quit!<CR>', mode = nx, desc = 'Quit window', code = false },
-  { '<leader>fs', '<cmd>Format<CR>', mode = 'n', code = '<cmd>lua require("vscode").call("editor.action.formatDocument"); require("vscode").call("workbench.action.files.save")<CR>', desc = 'Lsp: format and save' },
-  { '<leader>fs', '<cmd>Format<CR>', mode = 'x', code = '<cmd>lua require("vscode").call("editor.action.formatSelection"); require("vscode").call("workbench.action.files.save")<CR>', desc = 'Lsp: format and save' },
+  { '<leader>fs', '<cmd>Format<CR>', mode = 'n', code = '<cmd>lua require("vscode").call("editor.action.formatDocument"); require("vscode").call("workbench.action.files.save")<CR>', desc = 'LSP: format and save' },
+  { '<leader>fs', '<cmd>Format<CR>', mode = 'x', code = '<cmd>lua require("vscode").call("editor.action.formatSelection"); require("vscode").call("workbench.action.files.save")<CR>', desc = 'LSP: format and save' },
   { '<leader>fxx', '<cmd>call hasan#autocmd#trimWhitespace()<CR>', desc = 'Remove white space', code = '<cmd>lua require("vscode").action("editor.action.trimTrailingWhitespace")<cr>' },
 
   ----------------------------------------------------------------------------
@@ -469,46 +493,43 @@ function M.lsp_buffer_keymaps(client, bufnr)
 
   -- stylua: ignore
   local maps_list = {
-    { 'gd', '<cmd>Glance definitions<CR>', desc = 'Lsp: Go to definition', unpack(b), code = '<cmd>lua require("vscode").action("editor.action.revealDefinition")<CR>' },
-    { 'gr', '<cmd>Glance references<CR>', desc = 'Lsp: Go to references', nowait = true, unpack(b), code = '<cmd>lua vim.lsp.buf.references()<CR>' },
-    { 'gR', '<cmd>lua vim.lsp.buf.references()<CR>', desc = 'Lsp: Go to declaration', unpack(b), code = '<cmd>lua require("vscode").action("references-view.findReferences")<CR>' },
-    { 'gI', '<cmd>Glance implementations<CR>', desc = 'Lsp: Type implementation', unpack(b), code = '<cmd>lua vim.lsp.buf.implementation()<CR>' },
-    { 'gy', '<cmd>Glance type_definitions<CR>', desc = 'Lsp: Type definition', unpack(b), code = '<cmd>lua vim.lsp.buf.type_definition()<CR>' },
-    { 'gD', '<cmd>lua vim.lsp.buf.declaration()<CR>', desc = 'Lsp: Go to declaration', unpack(b) },
+    { 'gd', '<cmd>Glance definitions<CR>', desc = 'LSP: Go to definition', unpack(b), code = '<cmd>lua require("vscode").action("editor.action.revealDefinition")<CR>' },
+    { 'gr', '<cmd>Glance references<CR>', desc = 'LSP: Go to references', nowait = true, unpack(b), code = '<cmd>lua vim.lsp.buf.references()<CR>' },
+    { 'gR', '<cmd>lua vim.lsp.buf.references()<CR>', desc = 'LSP: Go to declaration', unpack(b), code = '<cmd>lua require("vscode").action("references-view.findReferences")<CR>' },
+    { 'gI', '<cmd>Glance implementations<CR>', desc = 'LSP: Type implementation', unpack(b), code = '<cmd>lua vim.lsp.buf.implementation()<CR>' },
+    { 'gy', '<cmd>Glance type_definitions<CR>', desc = 'LSP: Type definition', unpack(b), code = '<cmd>lua vim.lsp.buf.type_definition()<CR>' },
+    { 'gD', '<cmd>lua vim.lsp.buf.declaration()<CR>', desc = 'LSP: Go to declaration', unpack(b) },
     { 'go', '<cmd>lua require("config.navigation.snacks.custom").lsp_symbols()<cr>', desc = 'LSP Symbols', code = '<cmd>lua vim.lsp.buf.document_symbol()<CR>' },
-    { 'gU', '<cmd>Glance resume<CR>', desc = 'Lsp: Glance resume', unpack(b), code = false },
+    { 'gU', '<cmd>Glance resume<CR>', desc = 'LSP: Glance resume', unpack(b), code = false },
 
-    -- Peek
-    { 'gpd', '<cmd>lua require("config.lsp.util.peek").PeekDefinition()<CR>', desc = 'Peek definition', unpack(b), code = false },
-    { 'gpI', '<cmd>lua require("config.lsp.util.peek").PeekImplementation()<CR>', desc = 'Peek implementation', unpack(b), code = false  },
-    { 'gpy', '<cmd>lua require("config.lsp.util.peek").PeekTypeDefinition()<CR>', desc = 'Peek type definition', unpack(b), code = false  },
 
     -- Action, Prompt, Search
-    { 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', desc = 'Lsp: Hover under cursor', unpack(b) },
-    { '<F2>', '<cmd>lua require("config.lsp.util.extras").lsp_rename()<CR>', desc = 'Lsp: Rename under cursor', unpack(b), code = false },
-    { 'g.', M.quick_fix, mode = nx, desc = 'Lsp: Quick action', unpack(b) },
-    -- { '<C-q>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
-    { '<C-space>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
-    { '<A-space>', M.code_action, mode = nx, desc = 'Lsp: Code action', unpack(b) },
+    { 'K', '<cmd>lua vim.lsp.buf.hover()<CR>', desc = 'LSP: Hover under cursor', unpack(b) },
+    { '<F2>', '<cmd>lua require("config.lsp.util.extras").lsp_rename()<CR>', desc = 'LSP: Rename under cursor', unpack(b), code = false },
+    { 'g.', M.quick_fix, mode = nx, desc = 'LSP: Quick action', unpack(b) },
+    { '<C-space>', M.code_action, mode = nx, desc = 'LSP: Code action', unpack(b) },
+    { '<A-space>', M.code_action, mode = nx, desc = 'LSP: Code action', unpack(b) },
+    -- { '<C-q>', M.code_action, mode = nx, desc = 'LSP: Code action', unpack(b) },
 
     -- Diagnostics
-    { '<leader>ad', '<cmd>lua vim.diagnostic.setloclist()<CR>', desc = 'Lsp: Show local diagnostics', unpack(b), code = '<cmd>lua require("vscode").action("workbench.panel.markers.view.focus")<CR>' },
-    { '<leader>aD', '<cmd>lua vim.diagnostic.setqflist()<CR>', desc = 'Lsp: Show global diagnostics', unpack(b), code = '<cmd>lua require("vscode").action("workbench.panel.markers.view.focus")<CR>' },
-    -- { '<leader>al', '<cmd>lua vim.diagnostic.open_float()<CR>', desc = 'Lsp: Show line diagnostics', unpack(b) },
-    { '<C-c><C-s>', '<cmd>lua vim.lsp.buf.signature_help()<CR>', mode = { 'n', 'i' }, desc = 'Lsp: show signature help', unpack(b) },
-    { '<leader>a+', '<cmd>lua vim.lsp.buf.add_workspace_folder()<CR>', desc = 'Lsp: Add workspace folder', unpack(b) },
-    { '<leader>a-', '<cmd>lua vim.lsp.buf.remove_workspace_folder()<CR>', desc = 'Lsp: Remove workspace folder', unpack(b) },
-    { '<leader>aw', function() print(vim.inspect(vim.lsp.buf.list_workspace_folders())) end, desc = 'Lsp: list workspace folders', unpack(b) },
-    { '<leader>a.', run_code_action({ 'source.fixAll' }), desc = 'Lsp: Fix all', unpack(b) },
+    { '<leader>ad', '<cmd>lua vim.diagnostic.setloclist()<CR>', desc = 'LSP: Show local diagnostics', unpack(b), code = '<cmd>lua require("vscode").action("workbench.panel.markers.view.focus")<CR>' },
+    { '<leader>aD', '<cmd>lua vim.diagnostic.setqflist()<CR>', desc = 'LSP: Show global diagnostics', unpack(b), code = '<cmd>lua require("vscode").action("workbench.panel.markers.view.focus")<CR>' },
+    { '<C-c><C-s>', '<cmd>lua vim.lsp.buf.signature_help()<CR>', mode = { 'n', 'i' }, desc = 'LSP: show signature help', unpack(b) },
+    { '<leader>a+', '<cmd>lua vim.lsp.buf.add_workspace_folder()<CR>', desc = 'LSP: Add workspace folder', unpack(b) },
+    { '<leader>a-', '<cmd>lua vim.lsp.buf.remove_workspace_folder()<CR>', desc = 'LSP: Remove workspace folder', unpack(b) },
+    { '<leader>aw', function() print(vim.inspect(vim.lsp.buf.list_workspace_folders())) end, desc = 'LSP: list workspace folders', unpack(b) },
+    { '<leader>a.', run_code_action({ 'source.fixAll' }), desc = 'LSP: Fix all', unpack(b) },
+    { '<leader>al', '<cmd>lua vim.diagnostic.open_float()<CR>', desc = 'LSP: Show line diagnostics', unpack(b) },
+    { '<leader>ay', M.yank_curline_diagnostic, desc = 'LSP: Yank line diagnostics', unpack(b) },
   }
 
   -- stylua: ignore
   if client.name == 'vtsls' then
-    table.insert(maps_list, { 'gR', '<cmd>VtsExec file_references<CR>', desc = 'Lsp: File references', unpack(b) })
-    table.insert(maps_list, { '<leader>ai', '<cmd>VtsExec organize_imports<CR>', desc = 'Lsp: Organize imports', unpack(b) })
-    table.insert(maps_list, { '<leader>am', '<cmd>VtsExec add_missing_imports<CR>', desc = 'Lsp: Add Missing Imports', unpack(b) })
+    table.insert(maps_list, { 'gR', '<cmd>VtsExec file_references<CR>', desc = 'LSP: File references', unpack(b) })
+    table.insert(maps_list, { '<leader>ai', '<cmd>VtsExec organize_imports<CR>', desc = 'LSP: Organize imports', unpack(b) })
+    table.insert(maps_list, { '<leader>am', '<cmd>VtsExec add_missing_imports<CR>', desc = 'LSP: Add Missing Imports', unpack(b) })
   else
-    table.insert(maps_list, { '<leader>ai', run_code_action({ 'source.organizeImports' }), desc = 'Lsp: Organize imports', unpack(b) })
+    table.insert(maps_list, { '<leader>ai', run_code_action({ 'source.organizeImports' }), desc = 'LSP: Organize imports', unpack(b) })
   end
 
   maps(maps_list)

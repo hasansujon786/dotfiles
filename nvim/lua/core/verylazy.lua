@@ -1,4 +1,4 @@
-require('nvim.lua.term_runner').setup({
+require('term_runner').setup({
   keymaps = {
     send = '<C-w><C-c>',
     send_focus = '<C-w><C-f>',

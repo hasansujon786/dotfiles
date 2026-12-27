@@ -2,61 +2,16 @@ return {
   'folke/sidekick.nvim',
   enabled = true,
   cmd = 'Sidekick',
+  -- stylua: ignore
   keys = {
-    {
-      '<c-.>',
-      function()
-        require('sidekick.cli').focus({ filter = { installed = true } })
-      end,
-      desc = 'Sidekick: Focus CLI',
-      mode = { 'n', 't', 'i', 'x' },
-    },
-    {
-      '<leader>aa',
-      function()
-        require('sidekick.cli').toggle()
-      end,
-      desc = 'Sidekick: Toggle CLI',
-    },
-    {
-      '<leader>as',
-      function()
-        require('sidekick.cli').select({ filter = { installed = false } })
-      end,
-      desc = 'Sidekick: Select CLI',
-    },
-    {
-      '<leader>ac',
-      function()
-        require('sidekick.cli').close()
-      end,
-      desc = 'Sidekick: Detach a CLI Session',
-    },
-    {
-      '<leader>at',
-      '<cmd>Sidekick cli send msg="{this}"<cr>',
-      mode = { 'x', 'n' },
-      desc = 'Sidekick: Send This',
-    },
-    {
-      '<leader>af',
-      '<cmd>Sidekick cli send msg="{file}"<cr>',
-      desc = 'Sidekick: Send File',
-    },
-    {
-      '<leader>af',
-      '<cmd>Sidekick cli send msg="{selection}"<cr>',
-      mode = { 'x' },
-      desc = 'Sidekick: Send File',
-    },
-    {
-      '<leader>ap',
-      function()
-        require('sidekick.cli').prompt()
-      end,
-      mode = { 'n', 'x' },
-      desc = 'Sidekick: Select Prompt',
-    },
+    { '<c-.>', function() require('sidekick.cli').focus({ filter = { installed = true } }) end, desc = 'Sidekick: Focus CLI', mode = { 'n', 't', 'i', 'x' } },
+    { '<leader>aa', function() require('sidekick.cli').toggle() end, desc = 'Sidekick: Toggle CLI' },
+    { '<leader>as', function() require('sidekick.cli').select({ filter = { installed = false } }) end, desc = 'Sidekick: Select CLI' },
+    { '<leader>aC', function() require('sidekick.cli').close() end, desc = 'Sidekick: Detach a CLI Session' },
+    { '<leader>at', '<cmd>Sidekick cli send msg="{this}"<cr>', mode = { 'x', 'n' }, desc = 'Sidekick: Send This' },
+    { '<leader>af', '<cmd>Sidekick cli send msg="{file}"<cr>', desc = 'Sidekick: Send File' },
+    { '<leader>af', '<cmd>Sidekick cli send msg="{selection}"<cr>', mode = { 'x' }, desc = 'Sidekick: Send File' },
+    { '<leader>ap', function() require('sidekick.cli').prompt() end, mode = { 'n', 'x' }, desc = 'Sidekick: Select Prompt' },
   },
   opts = {
     nes = { enabled = true },

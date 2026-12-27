@@ -394,7 +394,7 @@ local c = {
   },
   MultiCursor = {
     condition = function()
-      return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, {}) > 0
+      return require('hasan.utils').is_multicursor_active()
     end,
     init = function(self)
       -- extmarks are the extra cursors; the primary cursor is not an extmark

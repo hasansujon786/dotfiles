@@ -232,6 +232,41 @@ function M.quicklook(args)
   elseif require('hasan.utils').is_mac() then
     -- vim.fn.jobstart({ 'open', '-a', 'Preview', unpack(args or {}) })
     vim.fn.jobstart({ 'qlmanage', '-p', unpack(args or {}) })
+  elseif require('hasan.utils').is_linux() then
+    local files = args or {}
+    if #files == 0 then
+      return
+    end
+
+    local opener = nil
+    local opener_args = {}
+    if vim.fn.executable('xdg-open') == 1 then
+      opener = 'xdg-open'
+    elseif vim.fn.executable('gio') == 1 then
+      opener = 'gio'
+      opener_args = { 'open' }
+    else
+      for _, viewer in ipairs({ 'sxiv', 'nsxiv', 'feh', 'eog', 'loupe', 'ristretto', 'imv' }) do
+        if vim.fn.executable(viewer) == 1 then
+          opener = viewer
+          break
+        end
+      end
+    end
+
+    if not opener then
+      vim.notify('No file opener found (install xdg-open)', vim.log.levels.ERROR, { title = 'QuickLook' })
+      return
+    end
+
+    for _, file in ipairs(files) do
+      local cmd = { opener }
+      vim.list_extend(cmd, opener_args)
+      table.insert(cmd, file)
+      vim.fn.jobstart(cmd, { detach = true })
+    end
+  else
+    vim.notify('QuickLook is not supported on this system', vim.log.levels.WARN, { title = 'QuickLook' })
   end
 end
 

@@ -77,8 +77,8 @@ keymap('n', '<Plug>OpenQuicklookAtCursor', function()
     img_src = src
   end)
 
-  local buf = vim.api.nvim_get_current_buf()
   if img_src == nil then
+    local buf = vim.api.nvim_get_current_buf()
     local text = require('hasan.utils.buffer').parse_cursor_text(buf)
 
     if text then

@@ -12,6 +12,7 @@ return {
     end,
     -- stylua: ignore
     keys = {
+      { 'gw', function() require('hasan.utils.ui.qf').show_lsp_words_in_loclist() end, desc = 'Show LSP references in loclist' },
       { 'gpp', '<Plug>OpenQuicklookAtCursor', desc = 'Preview image under cursor', mode = nx },
       { '<leader>vo', '<cmd>lua require("hasan.utils.file").quicklook_toggle()<CR>', desc = 'Toggle quickLook', mode = nx },
       { '<leader>vn', function() Snacks.notifier.show_history() end, desc = 'Notification History' },

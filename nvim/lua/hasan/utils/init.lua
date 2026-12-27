@@ -119,6 +119,11 @@ M.is_linux = function()
   return vim.fn.has('linux') == 1
 end
 
+local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
+M.is_multicursor_active = function()
+  return #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, {}) > 0
+end
+
 -- Search if a table have the value we are looking for,
 -- useful for plugins management
 M.has_value = function(tabl, val)

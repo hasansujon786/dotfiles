@@ -142,6 +142,7 @@ M.lsp = {
         'handlebars',
       },
       formatter = {
+        'biome',
         'prettierd',
         'prettier',
         stop_after_first = true,

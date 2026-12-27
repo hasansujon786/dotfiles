@@ -21,7 +21,7 @@ return {
     opts = {
       detection_methods = { 'pattern' },
       exclude_dirs = { 'c:' },
-      patterns = { '.git', '_darcs', '.hg', '.bzr', '.svn', 'Makefile', 'pubspec.yaml' }, -- 'package.json'
+      patterns = { 'package.json', '.git', '_darcs', '.hg', '.bzr', '.svn', 'Makefile', 'pubspec.yaml' },
       show_hidden = false,
     },
   },

@@ -12,15 +12,6 @@ return {
       nexthist = ']]',
     },
   },
-  keys = {
-    {
-      'gw',
-      function()
-        require('hasan.utils.ui.qf').show_lsp_words_in_loclist()
-      end,
-      desc = 'Show LSP references in loclist',
-    },
-  },
   dependencies = {
     'stevearc/quicker.nvim',
     enabled = true,
