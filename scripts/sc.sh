@@ -22,15 +22,69 @@ die() {
 	exit 1
 }
 
-runner="npm"
+detect_runner() {
+	# Optional: honor explicit packageManager field first if present
+	local pkg_manager
+	pkg_manager=$(jq -r '.packageManager // empty' ./package.json 2>/dev/null)
+	case "$pkg_manager" in
+	bun@*)
+		echo "bun"; return
+		;;
+	pnpm@*)
+		echo "pnpm"; return
+		;;
+	yarn@*)
+		echo "yarn"; return
+		;;
+	npm@*)
+		echo "npm"; return
+		;;
+	deno@*)
+		echo "deno"; return
+		;;
+	esac
 
-if [[ -f ./package.json ]]; then
-	if [[ -f ./yarn.lock ]]; then
-		runner="yarn"
+	# Lockfile-based detection (most specific first)
+	if [[ -f ./bun.lock || -f ./bun.lockb ]]; then
+		echo "bun"
+	elif [[ -f ./pnpm-lock.yaml ]]; then
+		echo "pnpm"
+	elif [[ -f ./yarn.lock ]]; then
+		echo "yarn"
+	elif [[ -f ./deno.lock ]]; then
+		echo "deno"
+	elif [[ -f ./package-lock.json || -f ./npm-shrinkwrap.json ]]; then
+		echo "npm"
+	else
+		echo "npm"
 	fi
-	msg "using $runner"
-else
-	die "no package.json"
-fi
+}
 
-script=$(<package.json jq -r '.scripts | keys[] ' | sort | fzf --border-label='Script Commands') && $runner "$script"
+run_script() {
+	local runner="$1"
+	local script="$2"
+	shift 2
+
+	case "$runner" in
+	bun) exec bun run "$script" "$@" ;;
+	pnpm) exec pnpm run "$script" "$@" ;;
+	yarn) exec yarn run "$script" "$@" ;;
+	deno) exec deno task "$script" "$@" ;;
+	npm) exec npm run "$script" "$@" ;;
+	*) die "unsupported runner: $runner" ;;
+	esac
+}
+
+[[ -f ./package.json ]] || die "no package.json"
+command -v jq >/dev/null 2>&1 || die "jq is required"
+command -v fzf >/dev/null 2>&1 || die "fzf is required"
+
+runner=$(detect_runner)
+command -v "$runner" >/dev/null 2>&1 || die "$runner is not installed or not in PATH"
+
+msg "using $runner"
+
+script=$(<package.json jq -r '.scripts // {} | keys[]' | sort | fzf --border-label='Script Commands') || exit 0
+[[ -n "$script" ]] || exit 0
+
+run_script "$runner" "$script" "$@"

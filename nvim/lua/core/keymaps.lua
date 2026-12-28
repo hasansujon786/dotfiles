@@ -68,6 +68,21 @@ function M.code_action()
   vim.lsp.buf.code_action()
 end
 
+function M.organize_imports()
+  local active = {}
+  for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+    active[client.name] = true
+  end
+
+  if active.biome then
+    run_code_action({ 'source.organizeImports.biome' })()
+  elseif active.vtsls then
+    vim.cmd([[VtsExec organize_imports]])
+  else
+    run_code_action({ 'source.organizeImports' })()
+  end
+end
+
 function M.quick_fix()
   if is_vscode then
     -- editor.action.refactor
@@ -521,15 +536,13 @@ function M.lsp_buffer_keymaps(client, bufnr)
     { '<leader>a.', run_code_action({ 'source.fixAll' }), desc = 'LSP: Fix all', unpack(b) },
     { '<leader>al', '<cmd>lua vim.diagnostic.open_float()<CR>', desc = 'LSP: Show line diagnostics', unpack(b) },
     { '<leader>ay', M.yank_curline_diagnostic, desc = 'LSP: Yank line diagnostics', unpack(b) },
+    { '<leader>ai', M.organize_imports, desc = 'LSP: Organize imports', unpack(b) }
   }
 
   -- stylua: ignore
   if client.name == 'vtsls' then
     table.insert(maps_list, { 'gR', '<cmd>VtsExec file_references<CR>', desc = 'LSP: File references', unpack(b) })
-    table.insert(maps_list, { '<leader>ai', '<cmd>VtsExec organize_imports<CR>', desc = 'LSP: Organize imports', unpack(b) })
     table.insert(maps_list, { '<leader>am', '<cmd>VtsExec add_missing_imports<CR>', desc = 'LSP: Add Missing Imports', unpack(b) })
-  else
-    table.insert(maps_list, { '<leader>ai', run_code_action({ 'source.organizeImports' }), desc = 'LSP: Organize imports', unpack(b) })
   end
 
   maps(maps_list)

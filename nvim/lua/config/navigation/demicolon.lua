@@ -92,14 +92,14 @@ return {
     { '[Q', '<cmd>cfirst<CR>', mode = nxo },
     { ']Q', '<cmd>clast<CR>', mode = nxo },
 
-    { ']C', multicuror_jump(true), desc = 'Multicursor: Next cursor location', mode = nxo },
     { '[C', multicuror_jump(false), desc = 'Multicursor: Prev cursor location', mode = nxo },
+    { ']C', multicuror_jump(true), desc = 'Multicursor: Next cursor location', mode = nxo },
 
     -- Git
-    { ']c', hunk_jump(true), expr = true, desc = 'Git: Jump to hunk', mode = nxo },
     { '[c', hunk_jump(false), expr = true, desc = 'Git: Jump to hunk', mode = nxo },
-    { ']x', staged_hunk_jump(true), desc = 'Git: Jump to staged hunk', mode = nxo },
+    { ']c', hunk_jump(true), expr = true, desc = 'Git: Jump to hunk', mode = nxo },
     { '[x', staged_hunk_jump(false), desc = 'Git: Jump to staged hunk', mode = nxo },
+    { ']x', staged_hunk_jump(true), desc = 'Git: Jump to staged hunk', mode = nxo },
 
     -- Jump
     { 'f', eyeliner_jump('f'), desc = 'Jump to char', mode = nxo, expr = true },

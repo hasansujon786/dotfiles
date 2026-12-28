@@ -21,7 +21,7 @@ local keys = {
   next_selection = 'gb', -- visual mode: add cursor, go to next match of selection
   all_selection = 'gma', -- visual mode: cursor on every match of selection
   put_cursor_at_block = 'gmc', -- normal and visual mode: cursor on every line of current paragraph block
-  select_every_match = 'gmm', -- normal mode: toggles 'follow' mode
+  select_every_match = 'gmm', -- normal and visual mode: toggles 'follow' mode
   skip_match = 'gmq', -- normal and visual mode: Skip a match.
 }
 
@@ -133,12 +133,13 @@ vim.keymap.set('n', keys.all_selection, 'zq*', { desc = 'Multicursor: add cursor
 vim.keymap.set('n', keys.put_cursor_at_block, 'vipQ', { desc = 'Multicursor: Put cursor at every line' })
 vim.keymap.set('x', keys.put_cursor_at_block, 'Q', { desc = 'Multicursor: Put cursor at every line' })
 
-vim.keymap.set('n', keys.select_every_match, 'zqgn', { desc = 'Multicursor: Put cursor at every match' })
+vim.keymap.set({ 'n', 'x' }, keys.select_every_match, 'zqgn', { desc = 'Multicursor: Put cursor at every match' })
+
 vim.keymap.set({ 'n', 'x' }, keys.skip_match, function()
   if vim.bo.follow then
-    return 'q=nq='
+    return 'q=n<Cmd>noh<CR>q='
   end
-  return 'n'
+  return 'n<Cmd>noh<CR>'
 end, { desc = 'Multicursor: Skip a match', expr = true })
 
 -- -- Stop, clear, redraw. Basically `:h CTRL-C` and `:h CTRL-L-default`.
