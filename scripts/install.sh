@@ -677,6 +677,17 @@ setup_kitty() {
   archive_config "${conf_path[$OS]}"
   create_symlink "${conf_path[$OS]}" "$DOTFILES/gui/kitty"
 }
+setup_mpv() {
+  declare -A conf_path
+  conf_path[win]="$HOME/AppData/Roaming/mpv"
+  conf_path[lin]="$HOME/.config/mpv"
+
+  heading mpv
+  get mpv yt-dlp
+
+  archive_config "${conf_path[$OS]}"
+  create_symlink "${conf_path[$OS]}" "$DOTFILES/gui/mpv"
+}
 setup_sublime() {
   if [[ "$OS" != "win" ]]; then
     return
@@ -799,6 +810,7 @@ main() {
   # GUI Apps
   setup_kitty
   setup_wezterm
+  setup_mpv
   setup_antigravity
   # setup_sublime
   install_various_gui_apps
