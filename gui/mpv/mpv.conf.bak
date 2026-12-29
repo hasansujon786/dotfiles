@@ -1,0 +1,17 @@
+# mpv YouTube Layout
+# Install scripts/mpv-youtube-layout.lua before disabling mpv's built-in controller.
+osc=no
+
+# Optional display and playback settings
+osd-bar=no
+border=no
+keep-open=yes
+keepaspect-window=no
+
+# Volume boost raises this to 200 while enabled.
+volume-max=100
+# Set default volume for brand-new videos
+volume=60
+
+# Automatically save playback position and volume when quitting
+save-position-on-quit
